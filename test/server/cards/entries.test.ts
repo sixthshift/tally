@@ -5,6 +5,7 @@ import { balanceOf } from "../../../src/domain/ledger";
 import { OTHER_USER_MESSAGE } from "../../../src/domain/sync";
 import { getDb } from "../../../src/server/core/db";
 import { getSnapshot } from "../../../src/server/fns/snapshot";
+import { removeMember } from "../../../src/server/fns/wallets";
 import { person } from "../../helpers/people";
 import { refusalOf } from "../../helpers/refusal";
 import { asUser, useTempDataDir } from "../../helpers/server";
@@ -32,6 +33,30 @@ test("sending the same entries again accepts them again and stores nothing twice
   const first = await post(ann.cookie, batch);
   expect(await post(ann.cookie, batch)).toEqual(first);
   expect(entryCount()).toBe(3);
+});
+
+test("a spend already stored is still accepted from its author once they can't see the card, and nothing new is", async () => {
+  const { ann, bob, eve } = await household();
+  const card = await addCard(ann);
+  const spend = newEntry(card.id);
+  const undone = newEntry(card.id);
+  const undo = newEntry(card.id, { kind: "void", amountCents: 0, refEntryId: undone.id });
+  // Stored, but say the reply never arrived.
+  expect((await post(bob.cookie, [spend, undone, undo])).accepted).toHaveLength(3);
+  await asUser(ann.cookie)(removeMember, { walletId: ann.walletId, userId: bob.id });
+
+  const late = newEntry(card.id);
+  const lateUndo = newEntry(card.id, { kind: "void", amountCents: 0, refEntryId: spend.id });
+  expect(await post(bob.cookie, [spend, undone, undo, late, lateUndo])).toEqual({
+    accepted: [spend.id, undone.id, undo.id],
+    rejected: [late, lateUndo].map(({ id }) => ({ id, reason: "not_found" })),
+  });
+  // Someone else's id, or his own on another card, gets a made-up card's answer.
+  const elsewhere = { ...spend, cardId: crypto.randomUUID() };
+  expect(await post(eve.cookie, [spend])).toEqual({ accepted: [], rejected: [{ id: spend.id, reason: "not_found" }] });
+  expect(await post(bob.cookie, [elsewhere])).toEqual({ accepted: [], rejected: [{ id: spend.id, reason: "not_found" }] });
+  expect(balanceOf((await asUser(ann.cookie)(getSnapshot)).entries)).toBe(5000 - 1240);
+  expect((await asUser(bob.cookie)(getSnapshot)).entries).toEqual([]);
 });
 
 test("a failure part-way stores none of the batch, and a retry lands it all", async () => {

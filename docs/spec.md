@@ -180,13 +180,13 @@ The server is the source of truth.
   - **Another tab has signed this person out** — logging is refused, and says so. Nothing is logged.
 - **An accepted entry stays in view.** One transaction moves it from the outbox into the stored snapshot, before the phone asks for a new one. So it keeps counting if that refresh fails.
 - **When the phone's storage fails** — sync carries on from memory, and an entry it couldn't store is sent like any other (§3.3 step 6). If storage won't open at all, the copy lasts until the app closes.
-- **Two tabs** share the stored copy. A pull is stored only if that copy hasn't changed since the pull began.
+- **Two tabs** share the stored copy. A pull is stored only if that copy hasn't changed since the pull began. Each sync also sends what the same person queued in other tabs, because a closed tab can't.
 - **A sync never outlives a sign-out.** None starts while a sign-out is owed (§7.1), and one that began before a sign-out, in any tab, stores nothing.
 - **Sync** — `POST` the outbox, then pull a **full snapshot** of everything the user can see. Deltas can wait until a snapshot passes ~500 KB.
 - **When to sync** — when the app opens or comes back into view, when the phone comes online, right after any write, and every 60 seconds while visible.
 - **After a failure** — it retries after 5 seconds, doubling up to 5 minutes. Any trigger but the 60-second one tries at once.
 - **Give up after 15 seconds.** A call that hasn't answered by then counts as "Can't reach Tally". Weak signal often means a connection that opens and never answers, so sync also waits at most 5 seconds for the session check. Then it goes ahead as the person whose copy the phone holds.
-- **Idempotent upload** — the server accepts an entry id it has already stored as success. Each rejected entry comes back with a reason. The phone then drops it, and a toast names the card. An entry for a deleted card or wallet may be accepted (§7.2). For a card you can't see, the reason is always the same (§7.2), so the toast can't say why.
+- **Idempotent upload** — the server accepts an entry id it has already stored as success, even if its author can no longer see the card (§7.2). Each rejected entry comes back with a reason. The phone then drops it, and a toast names the card. An entry for a deleted card or wallet may be accepted (§7.2). For a card you can't see, the reason is always the same (§7.2), so the toast can't say why.
 - **Signed out or expired** — the local copy still shows, and the sync line says "Sign in to sync". So does a phone signed out from another device, and its unsent entries wait for their author. Offline it can't know that, so it still logs.
 - **Signing out on the phone itself** wipes the copy: the cards, and that person's unsent entries. Every open tab drops its copy too, at the latest when it next syncs or is looked at.
 - **Service worker** — keeps the app itself, never API responses or data. Every page load is answered with the stored app at once, so Home appears even when the server never answers. Accepting a new version reloads every tab, but one holding an entry the phone couldn't store waits until it is sent. Built only in production.
@@ -233,6 +233,7 @@ The server is the source of truth.
   - **Restoring it, or seeing it listed**, is for whoever owned it when it was deleted. Nobody can join, leave or change role meanwhile.
   - **Logging** is for anyone who was in it then.
   - Everything else about it is closed, as if it didn't exist.
+- **An entry already stored is accepted again from its author**, on the same card, even if they have lost sight of that card. The answer says only what they sent. Anyone else, or a new entry, gets `not_found`.
 - **A batch of entries is refused if someone else logged it.** The author always comes from the session. The phone also says who logged the batch (`loggedBy`). A batch naming anyone but the session's user is refused whole with a 409, before anything is read or stored. `loggedBy` can only cause a refusal. It is optional, because an old version of the app can go on running after a deploy.
 - **Required tests** — for every server function that takes an id, a user from another wallet gets a refusal, and the refusal reveals nothing about whether the id exists (same 404 for "not yours" as for "no such card").
 

@@ -183,6 +183,8 @@ test.describe("two tabs", () => {
       if (route.request().method() === "POST" && ++posts === 1) await post.opened;
       await route.continue();
     });
+    // This tab would send the other's spend for it, leaving nothing unsent.
+    await page.route("**/_serverFn/**", (route) => (route.request().postData()?.includes("spend") ? route.abort() : route.continue()));
     await other.evaluate((cardId) => void window.__tally.logEntry({ cardId, kind: "spend", amountCents: 100 }), id);
     await expect.poll(() => posts).toBe(1);
 

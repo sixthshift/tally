@@ -27,7 +27,7 @@
 | # | Question | Recommended | What each answer changes |
 |---|---|---|---|
 | 1 | Will you try one real card, on a real phone, at a real till? | Yes, before anything else here | **Yes:** it settles the "Wait" items in the [backlog](#backlog). **No:** they stay guesses. |
-| 2 | Do you accept the thirteen rows marked "Made by an agent" in [Intent](intent.md#decisions-and-the-alternatives-turned-down)? | Yes to all | **Yes:** the "awaiting review" heading goes. **No to one:** that piece is undone. Seven touch security most: the admin's sign-in link made on the server, the dead cookie after sign-out, restoring a deleted card or wallet, names on an invite, rejoining with a used one, and cancelling invites when someone is removed. A second agent has reviewed all of them |
+| 2 | Do you accept the fourteen rows marked "Made by an agent" in [Intent](intent.md#decisions-and-the-alternatives-turned-down)? | Yes to all | **Yes:** the "awaiting review" heading goes. **No to one:** that piece is undone. Seven touch security most: the admin's sign-in link made on the server, the dead cookie after sign-out, restoring a deleted card or wallet, names on an invite, rejoining with a used one, and cancelling invites when someone is removed. A second agent has reviewed all but the newest, on accepting a stored spend again |
 | 3 | May the phone keep PINs, if only its passkey can unlock them? | Decide after 1 | **Yes:** a PIN works with no signal, and a stolen phone holds one more secret. **No:** a card whose till asks for a PIN needs signal |
 | 4 | Should making a wallet invite ask for your passkey? | Yes | **Yes:** a thief holding an owner's unlocked phone can't invite themselves; each invite takes one step more. **No:** they can |
 | 5 | Should a phone whose session was ended on purpose delete its cards when it next connects? | Yes | **Yes:** a lost phone that comes online is cleared, keeping unsent spends, as are your own other phones when you use **Sign out my other devices**. **No:** it goes on [showing its cards](troubleshooting.md#a-phone-is-lost-or-stolen) |
@@ -60,18 +60,7 @@ With an agent's made-up number, software read the screenshot. That doesn't prove
 
 ## Next
 
-**Build no feature until someone has tried Tally with a real card** ([why](#where-to-stop)). Until then, fix only reachable faults, like these, and do what the owner's answers say.
-
-### Say truly whether a spend was saved
-
-Size S. Both reproduced.
-
-1. **A saved spend is reported lost.** The server stores it, but the reply is lost. Before the phone retries, its author loses sight of the card: they leave, are removed, or it moves. The phone then says it "couldn't be saved" and to tell whoever has the card. If they log it, it counts twice.
-   - **Repair:** in `entries.ts`, accept an author's own stored entry before asking who can see its card. [§6](spec.md#6-offline-and-sync) promises this; [§7.2](spec.md#72-authorisation) needs the exception.
-2. **A spend waits while the phone says "Synced".** It was logged offline in one of two open tabs, then that tab closed. The other never sends it, so the balance stays too high until Tally is reopened.
-   - **Repair:** in `claimUser` (`localStore.ts`), also take up this person's stored entries the tab lacks.
-
-**Tests:** one each, in `entries.test.ts` and `ownership.test.ts`. The simulation stays out: short runs missed both.
+**Build no feature until someone has tried Tally with a real card** ([why](#where-to-stop)). Until then, fix only reachable faults, and do what the owner's answers say.
 
 ## The critique
 
@@ -116,6 +105,7 @@ Only when already working in the file:
 
 ## Done
 
+- **A saved spend is never reported lost, or left behind in a closed tab** ([§6](spec.md#6-offline-and-sync), [§7.2](spec.md#72-authorisation)). A year's simulated use found both faults. It didn't cover real browsers, photos or overlapping requests.
 - **A safe first push** ([Bun's version](development.md#prerequisites)).
   - The GitHub workflow has never run. Its steps passed in a Linux container on Arm; GitHub uses Intel.
   - Bun is held at 1.4.5. 1.5.0 has more security fixes, but breaking changes, and is untried.

@@ -135,6 +135,43 @@ describe("sending", () => {
     expect((await stored()).outbox).toEqual([]);
   });
 
+  test("a spend logged offline in a tab that then closed is sent, once, by the tab left open", async () => {
+    const { myer, server, spend, authors } = household();
+    const [open, closed] = [openTab(server), openTab(server)];
+    await open.start(ANN);
+    await closed.start(ANN);
+    goOffline(open, closed);
+    await spend(closed);
+    closed.client.stopSync();
+
+    online = true;
+    await open.look();
+    expect(authors()).toEqual(["Ann"]);
+    expect(open.balance(myer.id)).toBe(4000);
+    expect(open.state()).toMatchObject({ outbox: [], unsaved: [], error: undefined });
+    expect((await stored()).outbox).toEqual([]);
+    await open.look();
+    expect(authors()).toEqual(["Ann"]);
+  });
+
+  test("a refused spend storage won't let go of is reported once, not at every sync", async () => {
+    const { myer, server, spend, authors } = household();
+    const tab = openTab(server);
+    await tab.start(ANN);
+    goOffline(tab);
+    const logged = await spend(tab);
+    server.deleteCard(myer.id);
+    online = true;
+    const refusing = refuseStorageWrites();
+    await tab.look();
+    await tab.look();
+    refusing.mockRestore();
+    await tab.look();
+    expect((await stored()).outbox).toMatchObject([{ id: logged.id }]);
+    expect(tab.rejected.map(({ entry }) => entry.id)).toEqual([logged.id]);
+    expect(authors()).toEqual([]);
+  });
+
   test("a spend and a copy stored before this rule existed are still sent, once, as their author's", async () => {
     const { myer, server, authors } = household();
     const old = openTab(server);

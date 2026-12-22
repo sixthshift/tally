@@ -77,7 +77,11 @@ export type LocalStore = {
    * the refresh that would bring them back never arrives.
    */
   settlePending: (accepted: readonly string[], rejected: readonly string[]) => Promise<void>;
-  /** Make this tab `userId`'s: their queue, and their cards if the phone has them. Someone else's cards go; their queue stays, unseen. */
+  /**
+   * Make this tab `userId`'s: their queue, and their cards if the phone has
+   * them. Someone else's cards go; their queue stays, unseen. Already theirs,
+   * it takes up what they queued in other tabs, which may have closed since.
+   */
   claimUser: (userId: string) => Promise<void>;
   /** Empty the mirror if another tab has signed this person out, or someone else in. */
   dropIfTaken: () => Promise<void>;
@@ -145,6 +149,8 @@ export function createLocalStore({ open = () => openTallyDb(), requestPersistenc
   let inStorage = false;
   // Entries of a sign-out that storage refused: deleted with the next write it takes.
   const condemned = new Set<string>();
+  // Entries the server has answered for. Storage may refuse to delete one, and it mustn't be queued again.
+  const settled = new Set<string>();
   let loading: Promise<void> | undefined;
   // Undefined when IndexedDB couldn't be opened (a locked-down browser): the
   // app still works for this page's life, it just doesn't survive a reload.
@@ -341,6 +347,7 @@ export function createLocalStore({ open = () => openTallyDb(), requestPersistenc
       await load();
       const gone = new Set([...accepted, ...rejected]);
       if (gone.size === 0) return;
+      for (const id of gone) settled.add(id);
       const { userId, snapshot, outbox, unsaved } = state;
       const taken = new Set(accepted);
       const entries = outbox.filter((entry) => taken.has(entry.id));
@@ -375,6 +382,11 @@ export function createLocalStore({ open = () => openTallyDb(), requestPersistenc
         // Another tab signed this person out, or someone else in. The copy
         // there now isn't this tab's to clear: the server will say whose turn it is.
         if (isTaken(contents)) enter(userId, contents);
+        else {
+          const known = new Set([...state.outbox.map((entry) => entry.id), ...settled, ...condemned]);
+          const others = (contents?.rows ?? []).filter((row) => row.createdBy === userId && !known.has(row.id));
+          if (others.length > 0) set({ outbox: [...state.outbox, ...others.map(withoutSeq)] });
+        }
         return;
       }
       enter(userId, contents);

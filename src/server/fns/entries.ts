@@ -1,7 +1,9 @@
 // The client's queued entries, pushed in a batch (docs/spec.md §5, §6, §8).
 //
 // - Idempotent: an id already stored, on the same card by the same user, is
-//   accepted again, so a retry after a lost response or a crash is safe.
+//   accepted again, so a retry after a lost response or a crash is safe. That
+//   holds even if the user can no longer see the card: told it was refused,
+//   they would have it logged a second time.
 // - A batch that says someone else logged it is refused whole, before anything
 //   is read or stored: the phone's session changed hands. The author always
 //   comes from the session.
@@ -58,15 +60,15 @@ export const postEntries = createServerFn({ method: "POST" })
       .transaction(() => {
         for (const entry of batch) {
           const ledger = ledgerOf(entry.cardId);
-          if (!ledger) {
-            result.rejected.push({ id: entry.id, reason: "not_found" });
+          const stored = entries.get(entry.id);
+          // The same entry sent again. Asked before who can see the card.
+          if (stored?.cardId === entry.cardId && stored.createdBy === me.id) {
+            accept(entry.id, ledger?.deleted ?? false);
             continue;
           }
-          const stored = entries.get(entry.id);
-          if (stored) {
-            // The same entry sent again. An id taken by anything else reveals nothing about it.
-            if (stored.cardId === entry.cardId && stored.createdBy === me.id) accept(entry.id, ledger.deleted);
-            else result.rejected.push({ id: entry.id, reason: "not_found" });
+          // An id taken by anything else reveals nothing about it.
+          if (!ledger || stored) {
+            result.rejected.push({ id: entry.id, reason: "not_found" });
             continue;
           }
           const verdict = validateEntry(entry, ledger.entries);
