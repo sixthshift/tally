@@ -1,7 +1,7 @@
 import { Button } from "@sixthshift/design-system/button";
 import { FormField } from "@sixthshift/design-system/form-field";
-import { Input } from "@sixthshift/design-system/input";
 import { Message } from "@sixthshift/design-system/message";
+import { TextInput } from "@sixthshift/design-system/text-input";
 import { useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { formatCents, parseDollars } from "../../lib/money";
@@ -186,7 +186,7 @@ function SpendSheetContent({ open, kind, onSave, onCancel, balanceCents, currenc
           </p>
         )}
         <FormField label="Note" description="Optional">
-          <Input className="h-11 text-base" value={note} disabled={busy} maxLength={200} onChange={(event) => setNote(event.target.value)} />
+          <TextInput className="h-11 text-base" value={note} disabled={busy} maxLength={200} onChange={(event) => setNote(event.target.value)} />
         </FormField>
         {problem !== undefined && (
           <Message intent="danger" size="sm" role="alert">

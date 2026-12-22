@@ -369,6 +369,8 @@ test("with ordinary text, a phone keeps names beside balances and choices in one
     await page.goto("/cards/new", { waitUntil: "networkidle" });
     expect(await tops(page.getByRole("radiogroup", { name: "Barcode" }).getByRole("radio")), `barcodes at ${width}px`).toBe(1);
     expect(await tops(page.getByRole("radiogroup", { name: "Expiry" }).getByRole("radio")), `expiry at ${width}px`).toBe(1);
+    // The wallet choice is a 44px target (spec §10).
+    expect((await page.getByRole("combobox", { name: "Wallet" }).boundingBox())!.height, `wallet at ${width}px`).toBeGreaterThanOrEqual(44);
     await page.goto("/settings", { waitUntil: "networkidle" });
     expect(await tops(page.getByRole("radiogroup", { name: "Theme" }).getByRole("radio")), `theme at ${width}px`).toBe(1);
   }

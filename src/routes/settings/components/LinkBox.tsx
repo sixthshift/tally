@@ -1,6 +1,6 @@
 import { Button } from "@sixthshift/design-system/button";
-import { Input } from "@sixthshift/design-system/input";
 import { toast } from "@sixthshift/design-system/overlay";
+import { TextInput } from "@sixthshift/design-system/text-input";
 import { useId } from "react";
 import { copyText } from "../../../client/cards";
 import { canShare, shareLink } from "../../../client/settings";
@@ -25,7 +25,7 @@ export function LinkBox({ label, url, expiresAt, shareTitle }: { label: string; 
       <label htmlFor={id} className="font-medium text-sm">
         {label}
       </label>
-      <Input id={id} readOnly value={url} className="h-11 font-mono text-sm" onFocus={(event) => event.target.select()} />
+      <TextInput id={id} readOnly value={url} className="h-11 font-mono text-sm" onFocus={(event) => event.target.select()} />
       <p className="text-fg-subtle text-sm">Works once, until {formatUntil(expiresAt)}. Send it however you like.</p>
       <div className="flex flex-wrap gap-2">
         <Button

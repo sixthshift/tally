@@ -1,5 +1,5 @@
 import { Button } from "@sixthshift/design-system/button";
-import { Input } from "@sixthshift/design-system/input";
+import { TextInput } from "@sixthshift/design-system/text-input";
 import { type ReactNode, useId, useState } from "react";
 import { problemText } from "../../../client/problem";
 import { WRAP_LG } from "../../../components/ui/narrow";
@@ -86,7 +86,7 @@ export function InlineName({
       <label htmlFor={id} className="font-medium text-sm">
         {label}
       </label>
-      <Input
+      <TextInput
         id={id}
         className="h-11 text-base"
         value={draft}

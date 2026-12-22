@@ -25,8 +25,8 @@ import { useHydrated } from "../lib/useHydrated";
 import appCss from "../styles.css?url";
 
 // PWA colours are literal hex because a manifest can't read CSS. They mirror
-// src/styles/theme.css: --bg-brand is plum-600 #8c447c in light and plum-400
-// #c381b4 in dark; the body's --bg-subtle is mist-50 #fafafc and mist-950
+// src/styles/theme.css: --bg-brand is brand-600 #8c447c in light, and this is brand-400
+// #c381b4 in dark; the body's --bg-subtle is neutral-50 #fafafc and neutral-950
 // #16161c. public/manifest.webmanifest carries the light pair. The
 // theme-color metas carry both and live in RootDocument, not head():
 // HeadContent keeps one meta per name, which would drop one of the two.

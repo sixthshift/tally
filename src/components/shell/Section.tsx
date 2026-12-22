@@ -29,7 +29,7 @@ export function Section({ title, aside, children, className }: { title: string; 
  */
 export function DataCard({ children, className, ...rest }: { children: ReactNode; className?: string } & React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <Card size="sm" className={cn("flex flex-col divide-y divide-border-subtle overflow-hidden p-0", className)} {...rest}>
+    <Card variant="elevated" size="sm" className={cn("flex flex-col divide-y divide-border-subtle overflow-hidden p-0", className)} {...rest}>
       {children}
     </Card>
   );

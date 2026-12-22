@@ -30,7 +30,7 @@ export function AuthPage({ title, lead, children, foot }: { title: string; lead?
         </div>
         <SignOutNotice />
         {/* Every button here is full width, so less side padding shows only as room for enlarged words, which may then wrap. */}
-        <Card size="lg" className="flex flex-col gap-4 [&_.btn]:h-auto [&_.btn]:min-h-12 [&_.btn]:whitespace-normal [&_.btn]:px-3">
+        <Card variant="elevated" size="lg" className="flex flex-col gap-4 [&_.btn]:h-auto [&_.btn]:min-h-12 [&_.btn]:whitespace-normal [&_.btn]:px-3">
           {children}
         </Card>
         {foot !== undefined && <div className="text-center text-fg-subtle text-sm">{foot}</div>}

@@ -30,8 +30,8 @@ describe("manifest", () => {
   test("colours are the theme's plum and paper", () => {
     expect(manifest.theme_color).toBe("#8c447c");
     expect(manifest.background_color).toBe("#fafafc");
-    expect(theme).toContain("--color-plum-600: #8c447c");
-    expect(theme).toContain("--color-mist-50: #fafafc");
+    expect(theme).toContain("--color-brand-600: #8c447c");
+    expect(theme).toContain("--color-neutral-50: #fafafc");
   });
 
   test("PNG icons of 192 and 512, a maskable one, and every file exists at its declared size", () => {

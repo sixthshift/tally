@@ -1,7 +1,7 @@
 import { Button } from "@sixthshift/design-system/button";
 import { FormField } from "@sixthshift/design-system/form-field";
-import { Input } from "@sixthshift/design-system/input";
 import { Message } from "@sixthshift/design-system/message";
+import { TextInput } from "@sixthshift/design-system/text-input";
 
 export type NameStepProps = {
   name: string;
@@ -26,7 +26,7 @@ export function NameStep({ name, setName, onSubmit, busy, disabled = false, erro
       }}
     >
       <FormField label="Your name" description="What the people you share cards with will see.">
-        <Input className="h-11 text-base" value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" maxLength={80} required />
+        <TextInput className="h-11 text-base" value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" maxLength={80} required />
       </FormField>
       {error !== undefined && (
         <Message intent="danger" role="alert">

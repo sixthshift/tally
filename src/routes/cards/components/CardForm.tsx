@@ -1,10 +1,10 @@
 import { Button } from "@sixthshift/design-system/button";
 import { Card } from "@sixthshift/design-system/card";
 import { FormField } from "@sixthshift/design-system/form-field";
-import { Input } from "@sixthshift/design-system/input";
 import { Message } from "@sixthshift/design-system/message";
 import { Select } from "@sixthshift/design-system/select";
 import { Switch } from "@sixthshift/design-system/switch";
+import { TextInput } from "@sixthshift/design-system/text-input";
 import { Textarea } from "@sixthshift/design-system/textarea";
 import { ToggleGroup } from "@sixthshift/design-system/toggle-group";
 import { type ReactNode, useId, useState } from "react";
@@ -30,10 +30,10 @@ const EXPIRY_OPTIONS: { value: Expiry; label: string }[] = [
 ];
 
 // 44px tap targets for the switch (spec §10). The design system's switch is
-// a 20px pill with a 2px border (a 16px inner box): its hit area reaches 14px
-// beyond that box above and below, 44px in all, and its label
-// fills a 44px row, so a tap anywhere on the line toggles it.
-const SWITCH_TARGET = "relative before:absolute before:-inset-x-1.5 before:-inset-y-3.5 before:content-['']";
+// a 36 by 20px pill: its hit area reaches 4px beyond it at the sides and 12px
+// above and below, 44px each way, and its label fills a 44px row, so a tap
+// anywhere on the line toggles it.
+const SWITCH_TARGET = "relative before:absolute before:-inset-x-1 before:-inset-y-3 before:content-['']";
 const SWITCH_ROW = "min-h-11 [&>label]:flex [&>label]:min-h-11 [&>label]:flex-1 [&>label]:cursor-pointer [&>label]:items-center";
 
 export type CardFormProps = {
@@ -117,9 +117,9 @@ export function CardForm({ mode, initial, card, wallets, merchants, onSubmit, su
     >
       {/* Said first, before anything is typed that can't be saved yet. */}
       {blockedReason !== undefined && <Message intent="warning">{blockedReason}</Message>}
-      <Card size="lg" className="flex flex-col gap-5">
+      <Card variant="elevated" size="lg" className="flex flex-col gap-5">
         <FormField label="Merchant" required feedback={feedback(errors.merchant)} data-field="merchant">
-          <Input
+          <TextInput
             // Chrome draws a dropdown arrow on any input with a datalist; the suggestions appear as you type without it.
             className={`${INPUT} [&::-webkit-calendar-picker-indicator]:hidden`}
             value={values.merchant}
@@ -139,7 +139,7 @@ export function CardForm({ mode, initial, card, wallets, merchants, onSubmit, su
 
         {mode === "add" && (
           <FormField label="Balance" required description="What's on the card now, in dollars." feedback={feedback(errors.balance)} data-field="balance">
-            <Input
+            <TextInput
               className={`${INPUT} font-mono tabular-nums`}
               value={values.balance}
               onChange={(event) => set("balance", event.target.value)}
@@ -157,7 +157,7 @@ export function CardForm({ mode, initial, card, wallets, merchants, onSubmit, su
           feedback={feedback(errors.number)}
           data-field="number"
         >
-          <Input
+          <TextInput
             className={`${INPUT} font-mono tabular-nums tracking-wide`}
             value={values.number}
             onChange={(event) => set("number", event.target.value)}
@@ -194,7 +194,7 @@ export function CardForm({ mode, initial, card, wallets, merchants, onSubmit, su
           feedback={feedback(errors.pin)}
           data-field="pin"
         >
-          <Input
+          <TextInput
             className={`${INPUT} font-mono`}
             type={showPin ? "text" : "password"}
             value={values.pin}
@@ -251,7 +251,7 @@ export function CardForm({ mode, initial, card, wallets, merchants, onSubmit, su
             feedback={feedback(errors.expiresOn)}
             data-field="expiresOn"
           >
-            <Input className={INPUT} type="date" value={values.expiresOn} onChange={(event) => set("expiresOn", event.target.value)} />
+            <TextInput className={INPUT} type="date" value={values.expiresOn} onChange={(event) => set("expiresOn", event.target.value)} />
           </FormField>
         )}
 
@@ -262,7 +262,7 @@ export function CardForm({ mode, initial, card, wallets, merchants, onSubmit, su
               placeholder="Choose a wallet"
               onValueChange={(value) => set("walletId", value)}
               options={wallets.map((wallet) => ({ value: wallet.id, label: wallet.name }))}
-              className="h-11 @max-narrow:h-auto @max-narrow:min-h-11 @max-narrow:[&_.truncate]:whitespace-normal @max-narrow:[&_.truncate]:wrap-anywhere @max-narrow:[&_.truncate]:text-left"
+              className="[&>button]:h-11 @max-narrow:[&>button]:h-auto @max-narrow:[&>button]:min-h-11 @max-narrow:[&_.truncate]:whitespace-normal @max-narrow:[&_.truncate]:wrap-anywhere @max-narrow:[&_.truncate]:text-left"
             />
           </FormField>
         )}
@@ -275,9 +275,9 @@ export function CardForm({ mode, initial, card, wallets, merchants, onSubmit, su
           </span>
           More: label, balance link, notes, photos
         </summary>
-        <Card size="lg" className="mt-2 flex flex-col gap-5">
+        <Card variant="elevated" size="lg" className="mt-2 flex flex-col gap-5">
           <FormField label="Label" description="Such as “Birthday from Mum”." feedback={feedback(errors.label)} data-field="label">
-            <Input className={INPUT} value={values.label} onChange={(event) => set("label", event.target.value)} maxLength={80} autoComplete="off" />
+            <TextInput className={INPUT} value={values.label} onChange={(event) => set("label", event.target.value)} maxLength={80} autoComplete="off" />
           </FormField>
           <FormField
             label="Balance-check link"
@@ -285,7 +285,7 @@ export function CardForm({ mode, initial, card, wallets, merchants, onSubmit, su
             feedback={feedback(errors.balanceUrl)}
             data-field="balanceUrl"
           >
-            <Input
+            <TextInput
               className={INPUT}
               type="url"
               inputMode="url"

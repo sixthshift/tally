@@ -1,8 +1,8 @@
 import { Badge } from "@sixthshift/design-system/badge";
 import { Button } from "@sixthshift/design-system/button";
-import { Input } from "@sixthshift/design-system/input";
 import { Message } from "@sixthshift/design-system/message";
 import { toast } from "@sixthshift/design-system/overlay";
+import { TextInput } from "@sixthshift/design-system/text-input";
 import { useEffect, useId, useRef, useState } from "react";
 import type { WriteAccess } from "../../../client/access";
 import { isNotFound } from "../../../client/online";
@@ -318,7 +318,7 @@ function NewWallet({ access }: { access: WriteAccess }) {
         New wallet
       </label>
       <div className="flex gap-2">
-        <Input
+        <TextInput
           id={id}
           className="h-11 flex-1 text-base"
           value={name}
