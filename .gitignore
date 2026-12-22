@@ -1,0 +1,41 @@
+# dependencies (bun install)
+node_modules
+
+# environment files and any copy of one, such as .env.bak: they hold secrets.
+# Only the example is committed.
+.env*
+!.env.example
+
+# Finder (MacOS) folder config
+.DS_Store
+
+# caches
+.cache
+*.tsbuildinfo
+
+# SQLite store — data, not source
+*.db
+*.db-shm
+*.db-wal
+
+# runtime volume (db, photos)
+data/
+
+# what docs/deploy.md has people make: backups, finished or not, the data a
+# restore sets aside, and the Caddyfile with their domain in it
+tally-data-*.tar*
+data-before-restore/
+docker/Caddyfile
+
+# drizzle-kit scratch output (generated SQL is copied into src/db/migrations)
+.drizzle
+
+# build output and framework caches
+.output
+.nitro
+.tanstack
+.vite
+
+# playwright (bun run e2e)
+test-results
+playwright-report
