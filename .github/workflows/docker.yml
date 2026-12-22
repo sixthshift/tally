@@ -1,0 +1,120 @@
+# Builds the image and publishes it to GitHub's registry as
+# ghcr.io/<owner>/<repo> on every push to main (tagged latest and by commit)
+# and every v* tag (tagged by version). Pull requests build without pushing.
+# The check, test, lint and e2e jobs gate the image: nothing ships that does
+# not pass `bun run check`, `bun run test`, `bun run lint` and `bun run e2e` on
+# the same Bun the image runs.
+# There is no automatic version bump or GitHub release. Push a v1.2.3 tag by hand to publish a version.
+# docker/docker-compose.yml pulls the latest tag.
+name: docker
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+# Only the image job may publish packages; it asks for that itself.
+permissions:
+  contents: read
+
+# A newer push to a pull request supersedes the run in progress; pushes to main
+# and tags always finish, so every commit there gets its image.
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # The three fast gates run side by side, each on a fresh install.
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bun run check
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bun run test
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
+
+  # The production build in a real browser on a phone viewport, with
+  # Chromium's virtual WebAuthn authenticator (spec §12). Beside the other
+  # gates, not after them, so the gate takes the longest of the four.
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium
+      # e2e/liefi.spec.ts finds the server's process with it.
+      - run: sudo apt-get update && sudo apt-get install -y lsof
+      - run: bun run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
+
+  image:
+    needs: [check, test, lint, e2e]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+      # arm64 is built under emulation so one image runs on an x86 box and an
+      # Apple-silicon Mac or Raspberry Pi alike. If the build proves too slow,
+      # a matrix on native ubuntu-24.04-arm runners is the next step.
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        if: github.event_name != 'pull_request'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=sha
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

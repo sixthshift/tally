@@ -1,0 +1,32 @@
+# Caddy in front of tally. Copy to `Caddyfile` beside docker-compose.caddy.yml
+# and replace tally.example.com with your domain. It must be the host of
+# TALLY_PUBLIC_URL exactly: that URL is the passkey origin.
+#
+# Caddy gets and renews the certificate by itself. It needs the domain's DNS
+# pointing at this machine and ports 80 and 443 reachable from the internet.
+
+{
+	# Invite, device-link and setup tokens travel in URLs (/invite/<token>,
+	# /link/<token>, /setup?token=…). So nothing that records a request's URL
+	# may reach a log:
+	# - No site below has a `log` directive, so there are no access logs.
+	# - Error entries carry the full request URI, so their loggers are
+	#   excluded. Tally logs its own errors, without secrets.
+	# Caddy never logs request bodies, and what remains is startup and
+	# certificate housekeeping.
+	log default {
+		output stderr
+		format console
+		exclude http.log.error http.handlers.reverse_proxy
+	}
+}
+
+tally.example.com {
+	encode zstd gzip
+	reverse_proxy tally:9977 {
+		# Replace, never append to, whatever X-Forwarded-For the client sent:
+		# Tally counts login attempts per address, and believes this header
+		# from Caddy alone (TALLY_TRUSTED_PROXY).
+		header_up X-Forwarded-For {remote_host}
+	}
+}

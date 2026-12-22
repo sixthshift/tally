@@ -1,0 +1,29 @@
+# Only what `bun run build` needs reaches the build context. BuildKit reads
+# this file because it sits beside the Dockerfile with the Dockerfile's name.
+node_modules
+.output
+data
+.git
+test
+e2e
+docs
+test-results
+playwright-report
+
+# Secrets and backups never enter an image layer, even the discarded build stage.
+**/.env*
+**/tally-data-*.tar*
+**/data-before-restore
+
+# framework caches and local tooling
+.nitro
+.tanstack
+.vite
+.drizzle
+.devcontainer
+.claude
+*.db
+*.db-shm
+*.db-wal
+docker
+.github
