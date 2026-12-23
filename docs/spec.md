@@ -181,7 +181,7 @@ The server is the source of truth.
 - **An accepted entry stays in view.** One transaction moves it from the outbox into the stored snapshot, before the phone asks for a new one. So it keeps counting if that refresh fails.
 - **When the phone's storage fails** — sync carries on from memory, and an entry it couldn't store is sent like any other (§3.3 step 6). If storage won't open at all, the copy lasts until the app closes.
 - **Two tabs** share the stored copy. A pull is stored only if that copy hasn't changed since the pull began. Each sync also sends what the same person queued in other tabs, because a closed tab can't.
-- **A sync never outlives a sign-out.** None starts while a sign-out is owed (§7.1), and one that began before a sign-out, in any tab, stores nothing.
+- **A sync never outlives a sign-out.** None starts in a session the phone has signed out of (§7.1), and one that began before a sign-out, in any tab, stores nothing.
 - **Sync** — `POST` the outbox, then pull a **full snapshot** of everything the user can see. Deltas can wait until a snapshot passes ~500 KB.
 - **When to sync** — when the app opens or comes back into view, when the phone comes online, right after any write, and every 60 seconds while visible.
 - **After a failure** — it retries after 5 seconds, doubling up to 5 minutes. Any trigger but the 60-second one tries at once.
@@ -201,13 +201,14 @@ The server is the source of truth.
 - **The device must check who is holding it**, by face, fingerprint or screen lock. The server refuses a passkey used without that, both when it is made and when it signs in.
 - **Invite-only.** Accounts are created only through a valid setup, wallet-invite or device link (§3.1, §3.7). Every other sign-up path Better Auth offers is switched off.
 - **Session cookie** — `HttpOnly`, `Secure` in production, `SameSite=Lax`. Expires after 30 days without use.
-- **An unconfirmed sign-out is owed.** Only the server can end a session, so signing out first leaves a mark in localStorage.
-  - **The mark** isn't a secret. It goes only when the server has accepted the sign-out and a fresh session check finds nobody signed in. If localStorage refuses it, the page holds it in memory: closing Tally forgets it, and other tabs aren't told.
-  - **While it is there**, Tally acts as signed out in every tab: no session, no sync, no cards. A copy still on the phone at launch is deleted.
-  - **It keeps trying**: at launch, when the phone comes online or Tally comes back into view, and with the same waits as a sync (§6). The server answers with an error if the session is still in its database afterwards, and an error doesn't count as signed out.
-  - **Signing in waits for it.** So does registering a passkey through any link. If it can't finish, they are refused. Otherwise the late sign-out could end the new session.
-- **No answer clears the session cookie.** All tabs share one cookie, and the last answer to arrive wins, so a late answer about a dead session must not clear a newer one. Signing out ends the session on the server at once. The dead cookie stays in the browser, opens nothing, and the next sign-in replaces it. The [roadmap](roadmap.md#done) has the rare cases this leaves.
-- **A sign-out also covers a sign-in under way in another tab.** If someone signs out while the passkey prompt is open, that sign-in is refused. If they do while the server is checking the passkey, the new session is owed a sign-out as well.
+- **A session this phone has signed out of is never used here again.** The phone keeps a short list of them in localStorage, by the session's row id. The id isn't a secret: it can end that session, and nothing else.
+  - **While the phone's own session is on the list**, Tally acts as signed out in every tab: no session, no sync, no cards. A late answer about it changes nothing. A copy still on the phone at launch is deleted.
+  - **Ending it on the server is owed** until the server confirms. The phone keeps trying: at launch, when it comes online or Tally comes back into view, and with the same waits as a sync (§6).
+  - **Signing in doesn't wait.** The sign-out names its session (`POST /api/auth/end-session`), so however late it arrives, it can't end a newer one.
+  - **If localStorage refuses the list**, the page holds it in memory: closing Tally forgets it, and other tabs aren't told. A phone reopened like that with no signal doesn't know its session, so signing out deletes the cards but can't end it.
+- **A passkey ceremony never looks at the session.** The link, or the passkey itself, says who it is for. The browser may still hold the cookie of someone whose sign-out hasn't got through.
+- **No answer clears the session cookie.** All tabs share one cookie, and the last answer to arrive wins, so a late answer about a dead session must not clear a newer one. The dead cookie stays in the browser, opens nothing, and the next sign-in replaces it. The [roadmap](roadmap.md#done) has the rare case this leaves.
+- **Signing out while the server is checking a passkey**, in another tab, signs that new session out too. A passkey used after the sign-out signs in as usual.
 - **Ending your other sessions** ends all of the caller's sessions but the current one. Removing a passkey does the same, in one transaction with the removal. Both also expire, in the same transaction, every unused device link the person made or that is for their account. Neither touches wallet invites or anyone else's sessions.
 - **Session lists stay closed.** Better Auth's session-list routes answer 404, because they hand raw tokens to the page.
 - **Rate limiting** — on every `/api/auth/*` route and every invite-redeeming route, counted per client address.

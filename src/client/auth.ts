@@ -3,14 +3,22 @@
 // Better Auth directly. Every result is an `AuthResult`.
 import { passkeyClient } from "@better-auth/passkey/client";
 import { createAuthClient } from "better-auth/react";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { REDEEM_HEADER } from "../domain/auth";
-import { authFetch, CANT_REACH } from "./authFetch";
+import { authFetch } from "./authFetch";
 import { stopSync, wipeLocal } from "./data";
-import { OWED_KEY, owedSignOut, oweSignOut, settleSignOut } from "./signOutMark";
+import {
+  isSignedOut,
+  isSignedOutOf,
+  noteSignOut,
+  owedSignOuts,
+  rememberSession,
+  SIGNED_OUT_KEY,
+  settleSignOut,
+  signedOutSnapshot,
+  subscribeSignedOut,
+} from "./signedOut";
 import { backoffDelay } from "./sync/engine";
-
-export { CANT_REACH } from "./authFetch";
 
 /** Done, or a message to show. `stay`: the page changes by itself now that someone is signed in, so don't leave it. */
 export type AuthResult = { ok: true; stay?: true } | { ok: false; message: string };
@@ -21,10 +29,25 @@ export const authClient = createAuthClient({ basePath: BASE_PATH, plugins: [pass
 
 const NOBODY = { data: null, error: null, isPending: false } as const;
 
-/** The signed-in user (`data.user`, with `isAdmin`), and whether the check is still pending. Nobody, while a sign-out is owed. */
+/** Render again whenever someone signs out, in any tab. */
+function useSignedOut(): void {
+  useSyncExternalStore(subscribeSignedOut, signedOutSnapshot, () => null);
+}
+
+/** The signed-in user (`data.user`, with `isAdmin`), and whether the check is still pending. Nobody, once this phone has signed out of the session. */
 export function useSession(): Pick<ReturnType<typeof authClient.useSession>, "data" | "error" | "isPending"> {
   const session = authClient.useSession();
-  return useSignOutOwed() ? NOBODY : session;
+  useSignedOut();
+  const id = session.data?.session?.id;
+  const over = session.data ? isSignedOutOf(id) : isSignedOut();
+  useEffect(() => {
+    if (id === undefined) return;
+    if (!over) return rememberSession(id);
+    // Forget it here too, or it would stand in for the next one while that is being fetched.
+    const held = authClient.$store.atoms.session!;
+    held.set({ ...held.get(), data: null });
+  }, [id, over]);
+  return over ? NOBODY : session;
 }
 
 /**
@@ -49,18 +72,15 @@ function failed(error: { message?: string; code?: string }, fallback: string): A
 }
 
 /** Ask the server whether someone is signed in now, and have every page ask too. Rejects when there's no answer. */
-async function checkSession(): Promise<boolean> {
+export async function checkSession(): Promise<boolean> {
   const { data } = await authClient.getSession({ query: { disableCookieCache: true } });
+  if (data) rememberSession(data.session.id);
   authClient.$store.notify("$sessionSignal");
-  return Boolean(data);
+  return data !== null;
 }
-
-export const SIGN_OUT_REFUSED =
-  "The server couldn't finish the last sign-out on this phone, so nobody can sign in here yet. Try again. If it keeps happening, tell the person who runs Tally.";
 
 /** Sign in with any passkey this device holds for Tally. */
 export async function signInWithPasskey(): Promise<AuthResult> {
-  if (!(await finishSignOut())) return { ok: false, message: refused ? SIGN_OUT_REFUSED : CANT_REACH };
   const result = await authClient.signIn.passkey();
   return result?.error ? failed(result.error, SIGN_IN_FAILED) : { ok: true };
 }
@@ -78,7 +98,6 @@ export async function signInAndStay(): Promise<AuthResult> {
  * The token rides in a header on a client made for this one ceremony.
  */
 export async function registerWithLink(token: string, name?: string): Promise<AuthResult> {
-  if (!(await finishSignOut())) return { ok: false, message: refused ? SIGN_OUT_REFUSED : CANT_REACH };
   const client = createAuthClient({
     basePath: BASE_PATH,
     plugins: [passkeyClient()],
@@ -96,115 +115,64 @@ export async function registerWithLink(token: string, name?: string): Promise<Au
   return { ok: true };
 }
 
-// Signing out (spec §3.8). The phone's copy goes at once. The session can only
-// be ended by the server, which may be out of reach, so a mark in localStorage
-// (./signOutMark.ts) says a sign-out is owed until the server has confirmed it.
-//
-// The mark doesn't name the session: page code can't read the cookie, and needn't.
-// The browser sends the old cookie by itself, and no sign-in finishes until the
-// owed sign-out has (./authFetch.ts), so the cookie names the session to end
-// whenever the mark is there. The mark's value is random, so a slow answer to one sign-out
-// can't clear the mark of a later one.
+// Signing out (spec §3.8). The phone's copy goes at once, and its session is
+// never used here again (./signedOut.ts). Only the server can end the session
+// itself, and it may be out of reach, so that is owed until it has said so.
 
-/** `cardsGone`: this tab has deleted the phone's copy. */
-export type SignOutOwed = { cardsGone: boolean };
-
-// Each tab holds its own, and drops it only once its own session check agrees
-// that the old session is gone, whichever tab told the server.
-let owed: SignOutOwed | undefined = typeof window !== "undefined" && owedSignOut() !== null ? { cardsGone: false } : undefined;
-const owedListeners = new Set<() => void>();
-
-function setOwed(next: SignOutOwed | undefined): void {
-  owed = next;
-  for (const listener of owedListeners) listener();
+/** Whether the server has yet to confirm a sign-out made on this phone. */
+export function useSignOutOwed(): boolean {
+  useSignedOut();
+  return owedSignOuts().length > 0;
 }
 
-function subscribeOwed(listener: () => void): () => void {
-  owedListeners.add(listener);
-  return () => owedListeners.delete(listener);
-}
-
-/** Set from the moment someone signs out until the server has confirmed it. Meanwhile Tally acts as signed out. */
-export function useSignOutOwed(): SignOutOwed | undefined {
-  return useSyncExternalStore(
-    subscribeOwed,
-    () => owed,
-    () => undefined
-  );
-}
-
-let attempt: Promise<boolean> | undefined;
+let attempt: Promise<void> | undefined;
 let failures = 0;
-/** Whether the last try failed because the server answered with an error, rather than not at all. */
-let refused = false;
 let retry: ReturnType<typeof setTimeout> | undefined;
 
-async function tryToFinish(): Promise<boolean> {
+async function tryToFinish(): Promise<void> {
   clearTimeout(retry);
-  const mark = owedSignOut();
-  refused = false;
   try {
-    // Not `authClient.signOut()`: that also starts a session check of its own, late enough to interrupt a sign-in.
-    const { error: problem } = await authClient.$fetch("/sign-out", { method: "POST", body: {} });
-    refused = problem !== null;
-    if (problem) throw problem;
-    const session = authClient.$store.atoms.session!;
-    await session.get().refetch();
-    const { data, error, isPending } = session.get();
-    const now = owedSignOut();
-    // With no mark left, another tab has finished it, and whoever is signed in now came later.
-    if (error || isPending || (now !== null && data)) throw new Error("The old session may still be live");
-    if (now !== null && now !== mark) throw new Error("Signed out again meanwhile");
-    settleSignOut();
+    for (const sessionId of owedSignOuts()) {
+      const { error } = await authClient.$fetch("/end-session", { method: "POST", body: { sessionId } });
+      if (error) throw error;
+      settleSignOut(sessionId);
+    }
     failures = 0;
-    setOwed(undefined);
-    return true;
   } catch {
     failures += 1;
     retry = setTimeout(() => void finishSignOut(), backoffDelay(failures));
-    return false;
-  } finally {
-    // Another tab's sign-out: drop this tab's cards too, now that the phone's copy has gone.
-    stopSync();
   }
+  // Another tab's sign-out: drop this tab's cards too, now that the phone's copy has gone.
+  if (isSignedOut()) stopSync();
 }
 
-/** Finish a sign-out the server hasn't confirmed. Resolves to whether nothing is owed any more; never rejects. */
-export function finishSignOut(): Promise<boolean> {
-  if (!owed && owedSignOut() !== null) setOwed({ cardsGone: false });
-  if (!owed) return Promise.resolve(true);
+/** Tell the server about any sign-out it hasn't confirmed, and keep trying. Never rejects. */
+function finishSignOut(): Promise<void> {
   attempt ??= tryToFinish().finally(() => {
     attempt = undefined;
   });
   return attempt;
 }
 
-/** Delete the phone's copy as part of signing out. */
-async function deleteCopy(): Promise<void> {
-  await wipeLocal();
-  if (owed) setOwed({ cardsGone: true });
-}
-
 let watching = false;
 
-/** Pick up a sign-out owed from an earlier launch or another tab, and finish it when there's a connection. Browser only; once is enough. */
+/** Pick up sign-outs owed from an earlier launch or made in another tab. Browser only; once is enough. */
 export function watchSignOut(): void {
   if (watching || typeof window === "undefined") return;
   watching = true;
+  const finishIfOwed = () => {
+    if (owedSignOuts().length > 0) void finishSignOut();
+  };
   window.addEventListener("storage", (event) => {
-    if (event.key !== OWED_KEY || event.newValue === null) return;
-    // The tab that wrote it may have finished already, so don't look for the mark.
-    if (!owed) setOwed({ cardsGone: false });
-    void finishSignOut();
+    if (event.key === SIGNED_OUT_KEY) finishIfOwed();
   });
-  window.addEventListener("online", () => void finishSignOut());
+  window.addEventListener("online", finishIfOwed);
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") void finishSignOut();
+    if (document.visibilityState === "visible") finishIfOwed();
   });
-  if (!owed) return;
   // Tally may have closed before the copy was deleted.
-  void deleteCopy().catch(() => {});
-  void finishSignOut();
+  if (owedSignOuts().length > 0 && isSignedOut()) void wipeLocal().catch(() => {});
+  finishIfOwed();
 }
 
 /**
@@ -213,10 +181,9 @@ export function watchSignOut(): void {
  * when the phone's storage won't delete the copy.
  */
 export async function signOut(): Promise<void> {
-  oweSignOut();
-  setOwed({ cardsGone: false });
+  noteSignOut(authClient.$store.atoms.session?.get().data?.session?.id);
   void finishSignOut();
-  await deleteCopy().catch(() => {
+  await wipeLocal().catch(() => {
     throw new Error("This phone's storage refused to delete its copy of your cards. Clear this site's data in the browser.");
   });
 }

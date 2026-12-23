@@ -48,7 +48,7 @@ You signed out, or someone else signed in, in another tab. Nothing was logged, s
 
 The server hasn't confirmed your sign-out, so your session is still open there. Leave Tally open with a connection until the notice goes. If you close it first, it tries again the next time it's opened.
 
-Nobody can sign in on this phone until then. If signing in says **Can't reach Tally** on a good connection, or **the server couldn't finish the last sign-out**, tell whoever runs it.
+You, or anyone else, can sign in meanwhile. If the notice stays on a good connection, tell whoever runs Tally.
 
 ## "Sign-out didn't finish"
 

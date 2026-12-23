@@ -11,7 +11,7 @@ import { prepareSetup } from "../../src/server/auth/setup";
 import { hashToken, newToken } from "../../src/server/auth/tokens";
 import { getDb } from "../../src/server/core/db";
 import { removeMember } from "../../src/server/fns/wallets";
-import { person } from "../helpers/people";
+import { person, personWithPasskey } from "../helpers/people";
 import { asUser, useTempDataDir } from "../helpers/server";
 import { authRequest, CookieJar, ORIGIN, registerThroughLink, SoftAuthenticator, signInWithPasskey } from "../helpers/webauthn";
 
@@ -98,13 +98,10 @@ test("registration without a link token is refused, signed in or not", async () 
   const anonymous = await authRequest(new CookieJar(), "GET", "/passkey/generate-register-options", { query: { context: "Mallory" } });
   expect(anonymous).toMatchObject({ status: 404, body: { message: DEAD_LINK } });
 
-  // Signed in, the plugin builds the challenge for the session's user; verification still wants a link.
+  // A session is no substitute, so a stolen one can't even ask.
   const jar = new CookieJar();
   jar.take(new Response(null, { headers: { "set-cookie": ann.cookie } }));
-  const options = await authRequest(jar, "GET", "/passkey/generate-register-options");
-  expect(options.status).toBe(200);
-  const verify = await authRequest(jar, "POST", "/passkey/verify-registration", { body: { response: new SoftAuthenticator().register(options.body) } });
-  expect(verify.status).toBe(404);
+  expect(await authRequest(jar, "GET", "/passkey/generate-register-options")).toMatchObject({ status: 404, body: { message: DEAD_LINK } });
   expect(authRepo.passkeysOf(ann.id)).toHaveLength(0);
 });
 
@@ -166,6 +163,35 @@ test("device link: a passkey for the link's owner on a new device, then sign-in 
   const later = new CookieJar();
   expect((await signInWithPasskey(later, phone)).status).toBe(200);
   expect((await sessionUser(new Headers({ cookie: later.header() })))?.id).toBe(ann.id);
+});
+
+test("while the browser still holds someone's session, a link and a passkey are for whoever they belong to", async () => {
+  const [ivy, jo] = [await personWithPasskey("Ivy"), await personWithPasskey("Jo")];
+  const stillIvys = () => {
+    const jar = new CookieJar();
+    jar.take(new Response(null, { headers: { "set-cookie": ivy.cookie } }));
+    return jar;
+  };
+  const who = async (jar: CookieJar) => (await sessionUser(new Headers({ cookie: jar.header() })))?.name;
+
+  // The challenge is as it would be for anyone: it names none of Ivy's passkeys.
+  const options = await authRequest(stillIvys(), "GET", "/passkey/generate-authenticate-options");
+  expect(options.body.allowCredentials ?? []).toEqual([]);
+  const signingIn = stillIvys();
+  expect((await signInWithPasskey(signingIn, jo.authenticator)).status).toBe(200);
+  expect(await who(signingIn)).toBe("Jo");
+
+  const link = newToken();
+  inviteRepo.create({ kind: "device", tokenHash: hashToken(link), expiresAt: new Date(Date.now() + 60_000), userId: jo.id, createdBy: jo.id });
+  const addingDevice = stillIvys();
+  expect((await registerThroughLink(addingDevice, new SoftAuthenticator(), link)).status).toBe(200);
+  expect(await who(addingDevice)).toBe("Jo");
+
+  const joining = stillIvys();
+  expect((await registerThroughLink(joining, new SoftAuthenticator(), walletInvite(ivy.walletId, ivy.id), "Kim")).status).toBe(200);
+  expect(await who(joining)).toBe("Kim");
+
+  expect([ivy, jo].map(({ id }) => authRepo.passkeysOf(id).length)).toEqual([1, 2]);
 });
 
 test("sign out ends the session", async () => {

@@ -1,7 +1,6 @@
 import { createRoute } from "@tanstack/react-router";
 import { getAuth } from "../../server/auth/auth";
 import { CLIENT_IP_HEADER, clientIp, peerOf } from "../../server/auth/clientIp";
-import { sessionUser } from "../../server/auth/session";
 import { trustedProxyOf } from "../../server/core/config";
 import { Route as rootRoute } from "../root";
 
@@ -16,12 +15,15 @@ import { Route as rootRoute } from "../root";
  * endpoints: those trusted the session alone, so a stolen cookie could
  * remove the owner's passkeys, and took any name of any length.
  *
+ * Tally signs out with its own `/end-session` (src/server/auth/auth.ts).
+ * `/sign-out` is for a version of the app from before that, still open after a deploy.
+ *
  * The session-list endpoints are closed too: nothing uses them, and
  * `/list-sessions` hands raw session tokens to page script.
  */
 export const AUTH_ENDPOINTS: Record<"GET" | "POST", readonly string[]> = {
   GET: ["/get-session", "/passkey/generate-register-options", "/passkey/generate-authenticate-options"],
-  POST: ["/sign-out", "/passkey/verify-registration", "/passkey/verify-authentication"],
+  POST: ["/end-session", "/sign-out", "/passkey/verify-registration", "/passkey/verify-authentication"],
 };
 
 const BASE = "/api/auth";
@@ -38,12 +40,20 @@ export function isAllowedAuthRequest(method: string, pathname: string): boolean 
  * The request as Better Auth sees it: carrying the client's address, worked
  * out from the socket and the trusted proxy alone, in the one header Better
  * Auth's limiter reads. Whatever the client sent under that name is dropped.
+ *
+ * A passkey ceremony never sees the session. The link, or the passkey itself,
+ * says who it is for. Better Auth would otherwise take it to be for whoever
+ * the cookie still names, such as someone whose sign-out hasn't got through.
  */
-function withClientIp(request: Request): Request {
+function asBetterAuthSees(request: Request, pathname: string): Request {
   const headers = new Headers(request.headers);
   headers.delete(CLIENT_IP_HEADER);
   const ip = clientIp(peerOf(request), request.headers.get("x-forwarded-for"), trustedProxyOf());
   if (ip !== undefined) headers.set(CLIENT_IP_HEADER, ip);
+  if (pathname.startsWith(`${BASE}/passkey/`)) {
+    const cookies = (headers.get("cookie") ?? "").split(/;\s*/).filter((cookie) => !/^[^=]*session_(token|data)=/.test(cookie));
+    headers.set("cookie", cookies.join("; "));
+  }
   return new Request(request, { headers });
 }
 
@@ -63,13 +73,8 @@ function withoutClearedCookies({ headers }: Response): void {
 export async function handleAuth(request: Request): Promise<Response> {
   const { pathname } = new URL(request.url);
   if (!isAllowedAuthRequest(request.method, pathname)) return Response.json({ message: "Not found" }, { status: 404 });
-  const response = await getAuth().handler(withClientIp(request));
+  const response = await getAuth().handler(asBetterAuthSees(request, pathname));
   withoutClearedCookies(response);
-  // Better Auth says it worked even when its database wouldn't delete the
-  // session. Say so instead, so the phone tries again.
-  if (pathname === `${BASE}/sign-out` && response.ok && (await sessionUser(request.headers))) {
-    return Response.json({ message: "The session couldn't be ended" }, { status: 500 });
-  }
   return response;
 }
 

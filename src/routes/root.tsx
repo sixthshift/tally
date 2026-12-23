@@ -132,7 +132,7 @@ export const SESSION_WAIT_MS = 5_000;
 
 function useLocalData() {
   const session = useSession();
-  const signOutOwed = useSignOutOwed() !== undefined;
+  const signOutOwed = useSignOutOwed();
   const copy = useLocalCopy();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });

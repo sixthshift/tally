@@ -54,6 +54,10 @@ export function authRepository(db: Database) {
 
   return {
     endOtherSessions,
+    /** End one session, if it is still there. */
+    endSession(id: string): void {
+      dz.delete(session).where(eq(session.id, id)).run();
+    },
     countUsers(): number {
       return dz.select({ n: count() }).from(user).get()?.n ?? 0;
     },

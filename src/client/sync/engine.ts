@@ -9,7 +9,7 @@
 // back), so it goes at once and the waits start again from 5 s.
 import type { CardView } from "../../domain/card";
 import type { EntryView, NewEntry, PostRejection } from "../../domain/sync";
-import { owedSignOut } from "../signOutMark";
+import { isSignedOut } from "../signedOut";
 import type { LocalStore, SyncError } from "../store/localStore";
 import { classifyTransportError, type Transport, TransportError } from "./port";
 
@@ -156,7 +156,7 @@ export function createSyncEngine({ store, transport, isOnline, now = () => new D
       const generation = store.generation();
       // The session is still alive, but it's over for this phone. Read after the
       // generation, so a sign-out is noticed here or by the checks below.
-      if (owedSignOut() !== null) return;
+      if (isSignedOut()) return;
 
       const outbox = store.getState().outbox;
       for (let start = 0; start < outbox.length; start += MAX_BATCH) {

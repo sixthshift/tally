@@ -69,11 +69,11 @@ async function endFromElsewhere(cookie: { name: string; value: string }) {
   expect(await whoIs(cookie)).toBeUndefined();
 }
 
-/** Tell a tab the signal is back, and read the owed sign-out. */
-function owedAfterNudge(tab: Page): Promise<string | null> {
+/** Tell a tab the signal is back, and ask whether a sign-out is still owed. */
+function owedAfterNudge(tab: Page): Promise<boolean> {
   return tab.evaluate(() => {
     window.dispatchEvent(new Event("online"));
-    return localStorage.getItem("tally:sign-out-owed");
+    return (JSON.parse(localStorage.getItem("tally:signed-out") ?? "[]") as { owed: boolean }[]).some(({ owed }) => owed);
   });
 }
 
@@ -126,7 +126,7 @@ test.describe("signing out when the server can't be told", () => {
     test(`a server that ${name} holds nothing up, and isn't taken for success`, async ({ page, context }) => {
       await signedInWithCard(page, "Sil");
       const cookie = await sessionCookie(context);
-      await context.route("**/api/auth/sign-out", (route) => (broken === "hang" ? undefined : route.fulfill({ status: 500, json: { message: "no" } })));
+      await context.route("**/api/auth/end-session", (route) => (broken === "hang" ? undefined : route.fulfill({ status: 500, json: { message: "no" } })));
       await signOutFromSettings(page);
       expect(await page.evaluate(() => window.__tally.view().cards)).toEqual([]);
       await expect(page.getByText(OWED)).toBeVisible();
@@ -152,18 +152,22 @@ test.describe("signing out when the server can't be told", () => {
     const second = await sessionCookie(context);
     expect(await whoIs(first)).toBeUndefined();
 
-    // Again, and this time Jo signs in through a link of their own. The
-    // sign-out request is refused until then, so it is Jo's sign-in that has to finish it.
+    // Again, and this time Jo signs in through a link of their own while the
+    // sign-out still can't get through. When it does, it ends only the old session.
     const jo = await seed(page, "Jo");
-    await context.route("**/api/auth/sign-out", (route) => route.abort());
+    await context.route("**/api/auth/end-session", (route) => route.abort());
     await signOutFromSettings(page);
     await page.goto(new URL(jo.link).pathname, { waitUntil: "networkidle" });
     await expect(page.getByText(/The sign-out will finish/)).toBeVisible();
-    await context.unrouteAll();
     await page.getByRole("button", { name: "Create passkey" }).click();
     await expect(page).toHaveURL("/");
     const third = await sessionCookie(context);
+    await expect.poll(() => page.evaluate(() => window.__tally.state().snapshot?.me.name)).toBe("Jo");
+    expect(await whoIs(second)).toBe("Ivy");
+    await context.unrouteAll();
+    await expect.poll(() => owedAfterNudge(page)).toBe(false);
     expect(await whoIs(second)).toBeUndefined();
+    expect(await whoIs(third)).toBe("Jo");
     await page.goto("/", { waitUntil: "networkidle" });
     expect(await whoIs(third)).toBe("Jo");
     await expect.poll(() => page.evaluate(() => window.__tally.state().snapshot?.me.name)).toBe("Jo");
@@ -189,7 +193,7 @@ test.describe("two tabs", () => {
     await expect.poll(() => posts).toBe(1);
 
     // The sign-out is never answered, so the session stays alive for the other tab's sync to use.
-    await context.route("**/api/auth/sign-out", () => undefined);
+    await context.route("**/api/auth/end-session", () => undefined);
     await page.getByRole("link", { name: "Settings", exact: true }).click();
     await page.getByRole("button", { name: "Sign out", exact: true }).click();
     // The other tab's spend is still unsent, so this asks first.
@@ -207,7 +211,7 @@ test.describe("two tabs", () => {
     // Nor once the sign-out has gone through and nothing is owed.
     await context.unrouteAll({ behavior: "ignoreErrors" });
     for (const tab of [page, other]) {
-      await expect.poll(() => owedAfterNudge(tab), { timeout: 30_000 }).toBeNull();
+      await expect.poll(() => owedAfterNudge(tab), { timeout: 30_000 }).toBe(false);
     }
     await other.close();
     await page.goto("/", { waitUntil: "networkidle" });
@@ -248,9 +252,9 @@ test.describe("two tabs", () => {
     await signedInWithCard(page, "Rae");
     const other = await context.newPage();
     await other.goto("/", { waitUntil: "networkidle" });
-    const slow = await slowAnswers(other, "sign-out");
+    const slow = await slowAnswers(other, "end-session");
     // So that it's the other tab whose request is out.
-    await page.route("**/api/auth/sign-out", (route) => route.abort());
+    await page.route("**/api/auth/end-session", (route) => route.abort());
     await signOutFromSettings(page);
     await expect.poll(slow.reached).toBe(1);
     await page.unrouteAll({ behavior: "ignoreErrors" });

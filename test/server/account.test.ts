@@ -7,6 +7,7 @@
 import { expect, test } from "vitest";
 import authRepo from "../../src/db/models/auth/repo";
 import inviteRepo from "../../src/db/models/invite/repo";
+import { getAuth } from "../../src/server/auth/auth";
 import { sessionUser } from "../../src/server/auth/session";
 import { pendingStepUps } from "../../src/server/auth/stepUp";
 import { hashToken } from "../../src/server/auth/tokens";
@@ -265,18 +266,27 @@ test("if the sessions can't be ended, the device links and the passkey stay too"
   expect(authRepo.passkeysOf(bob.id)).toHaveLength(2);
 });
 
-test("/sign-out answers with an error when the session is still there afterwards", async () => {
+test("/end-session ends the session it names, not the one the cookie holds, and says so if it can't", async () => {
   const bob = await person("Bob");
-  const headers = { cookie: bob.cookie };
-  getDb().run("CREATE TRIGGER stuck BEFORE DELETE ON session BEGIN SELECT RAISE(ABORT, 'stuck'); END");
-  const failed = await authRequest(new CookieJar(), "POST", "/sign-out", { headers, body: {} });
-  expect(failed.status).toBe(500);
-  expect(failed.response.headers.getSetCookie()).toEqual([]);
-  expect(await signedIn(bob.cookie)).toBe(true);
+  const old = (await getAuth().api.getSession({ headers: new Headers({ cookie: bob.cookie }) }))!.session.id;
+  const newer = await sessionCookie(bob.id);
+  const end = (sessionId: unknown) => authRequest(new CookieJar(), "POST", "/end-session", { headers: { cookie: newer }, body: { sessionId } });
 
+  getDb().run("CREATE TRIGGER stuck BEFORE DELETE ON session BEGIN SELECT RAISE(ABORT, 'stuck'); END");
+  expect((await end(old)).status).toBe(500);
+  expect(await signedIn(bob.cookie)).toBe(true);
   getDb().run("DROP TRIGGER stuck");
-  expect((await authRequest(new CookieJar(), "POST", "/sign-out", { headers, body: {} })).status).toBe(200);
+
+  const ended = await end(old);
+  expect(ended.status).toBe(200);
+  expect(ended.response.headers.getSetCookie()).toEqual([]);
   expect(await signedIn(bob.cookie)).toBe(false);
-  // Nobody signed in: nothing to end, so that's done too.
-  expect((await authRequest(new CookieJar(), "POST", "/sign-out", { body: {} })).status).toBe(200);
+  expect(await signedIn(newer)).toBe(true);
+  // Already gone, or never there: done too, and the answer is the same.
+  for (const id of [old, crypto.randomUUID()]) expect((await end(id)).status).toBe(200);
+  expect((await end("")).status).toBe(400);
+  // The secret half of a session names nothing here.
+  const token = newer.split("=")[1]!.split(".")[0]!;
+  expect((await end(token)).status).toBe(200);
+  expect(await signedIn(newer)).toBe(true);
 });

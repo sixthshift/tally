@@ -276,15 +276,17 @@ describe("signing in from an invite", () => {
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Create passkey" }).disabled).toBe(true);
   });
 
-  test("a sign-out still owed is finished first, or nobody signs in", async () => {
-    localStorage.setItem("tally:sign-out-owed", "x");
-    answers["/api/auth/sign-out"] = () => Response.json({}, { status: 500 });
-    const asked = vi.fn(() => Response.json({ challenge: "Y2M" }));
-    answers["/api/auth/passkey/generate-authenticate-options"] = asked;
+  test("a sign-out the server won't confirm doesn't stop someone signing in", async () => {
+    localStorage.setItem("tally:signed-out", JSON.stringify([{ id: "old", owed: true }]));
+    localStorage.setItem("tally:session", "old");
+    answers["/api/auth/end-session"] = () => Response.json({}, { status: 500 });
+    answers["/api/auth/passkey/verify-authentication"] = () => {
+      user = BOB;
+      return Response.json({ user: BOB, session: { id: "s" } });
+    };
     await open("invite");
     await signIn();
-    expect(await alert()).toMatch(/^The server couldn't finish the last sign-out on this phone/);
-    expect(asked).not.toHaveBeenCalled();
+    expect(await screen.findByRole("button", { name: "Join wallet" })).toBeTruthy();
   });
 });
 

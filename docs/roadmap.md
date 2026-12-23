@@ -139,9 +139,7 @@ Only when already working in the file:
 - **Say what a check found** ([§3.4](spec.md#34-other-things-you-do-to-a-card), [§5](spec.md#5-balance)). "Already counted" can be untrue when a phone's clock is wrong.
 - **An edit made after a lost reply** ([§3.4](spec.md#34-other-things-you-do-to-a-card)) can still overwrite someone else's change, if the sync before it fails or they save just then.
 - **A logged spend stays logged, with its author** ([§6](spec.md#6-offline-and-sync)). In a tab that hasn't noticed a change of person, a card is added as whoever is signed in. If someone never signs in again where their unsent entries wait, only the first notice says so.
-- **Signing out means signed out** ([§7.1](spec.md#71-login)). Two rare gaps need two tabs and a badly timed delay. Both keep unsent spends:
-  - A late session check that renews the cookie can undo a new sign-in. The lost session lasts until it expires, or they use **Sign out my other devices**. Simplest repair: a cookie that outlives the session.
-  - The guard against a sign-in finishing after a sign-out can sign out the wrong person (`authFetch.ts`). Repair: end only that tab's session.
+- **Signing out means signed out** ([§7.1](spec.md#71-login)). A late session check that renews the cookie can undo a new sign-in. The lost session lasts until it expires, or they use **Sign out my other devices**. Simplest repair: a cookie that outlives the session.
 
 ## Keeping the handbook short
 

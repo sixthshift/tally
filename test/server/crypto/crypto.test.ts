@@ -54,7 +54,8 @@ describe("bytes", () => {
     const big = new Uint8Array(1024 * 1024);
     for (let offset = 0; offset < big.length; offset += 65_536) crypto.getRandomValues(big.subarray(offset, offset + 65_536));
     for (const plaintext of [new Uint8Array(0), new Uint8Array([0, 255, 7]), big]) {
-      expect(await decryptBytes(await encryptBytes(plaintext))).toEqual(plaintext);
+      // Not `toEqual`: it takes seconds over a million numbers.
+      expect(Buffer.compare(await decryptBytes(await encryptBytes(plaintext)), plaintext)).toBe(0);
     }
   });
 

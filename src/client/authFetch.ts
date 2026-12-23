@@ -1,28 +1,26 @@
-// How login requests reach the server (docs/spec.md §7.1). All tabs share one
-// session cookie, so another tab may sign out while a request here is out.
-import { lastSignOut, owedSignOut, oweSignOut } from "./signOutMark";
+// How login requests reach the server (docs/spec.md §7.1): given up on after a
+// while, and with words for no answer.
+import { lastSignOut, noteSignOut, rememberSession } from "./signedOut";
 import { timed } from "./sync/engine";
 
 export const CANT_REACH = "Can't reach Tally. Check your connection, then try again.";
-
-const signedOutMeanwhile = () => Response.json({ message: "Someone signed out on this phone. Try again." }, { status: 409 });
 
 /** `fetch`, for Better Auth's client. */
 export async function authFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const { pathname } = new URL(input instanceof Request ? input.url : input, window.location.origin);
   const send = () => timed((signal) => fetch(input, { ...init, signal }));
+  // Better Auth tells no answer to a session check apart from nobody being signed in.
   if (pathname.endsWith("/get-session")) return send();
-  // Another tab may have finished the sign-out already, and someone may have signed in since.
-  if (pathname.endsWith("/sign-out")) return owedSignOut() === null ? Response.json({ success: true }) : send();
-  if (pathname.includes("/passkey/verify-")) {
-    // Someone may have signed out while the passkey prompt was open. Their sign-out would end this new session instead of the old one.
-    if (owedSignOut() !== null) return signedOutMeanwhile();
-    const before = lastSignOut();
-    const response = await send().catch(() => Response.json({ message: CANT_REACH }, { status: 503 }));
-    if (!response.ok || lastSignOut() === before) return response;
-    // Or while the server was answering. That sign-out ended only the old session, so this new one is owed one too.
-    oweSignOut();
-    return signedOutMeanwhile();
+  const before = lastSignOut();
+  const response = await send().catch(() => Response.json({ message: CANT_REACH }, { status: 503 }));
+  if (!response.ok || !pathname.includes("/passkey/verify-")) return response;
+  const { session } = (await response.clone().json()) as { session?: { id?: string } };
+  if (session?.id === undefined) return response;
+  if (lastSignOut() === before) {
+    rememberSession(session.id);
+    return response;
   }
-  return send().catch(() => Response.json({ message: CANT_REACH }, { status: 503 }));
+  // Someone signed out here while the server was checking the passkey. They meant this sign-in too.
+  noteSignOut(session.id);
+  return Response.json({ message: "Someone signed out on this phone. Try again." }, { status: 409 });
 }

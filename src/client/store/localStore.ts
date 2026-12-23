@@ -19,7 +19,7 @@
 // replaces it, and anyone's sign-out deletes it.
 import type { IDBPTransaction } from "idb";
 import type { EntryView, Snapshot } from "../../domain/sync";
-import { lastSignOut } from "../signOutMark";
+import { lastSignOut } from "../signedOut";
 import { type Db, META_KEY, type MetaRecord, type OutboxRecord, openTallyDb, SNAPSHOT_KEY, STORE_NAMES, type TallyDB } from "./db";
 import { entryView, sanitiseSnapshot } from "./sanitise";
 

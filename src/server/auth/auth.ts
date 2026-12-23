@@ -7,8 +7,10 @@ import type { Database } from "bun:sqlite";
 import { getAuthenticatorName, passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthEndpoint } from "better-auth/api";
+import { z } from "zod";
 import { orm } from "../../db/connection/client";
+import { authRepository } from "../../db/models/auth/repo";
 import { authSchema } from "../../db/models/auth/schema";
 import { DEAD_LINK, REDEEM_HEADER } from "../../domain/auth";
 import { Name } from "../../domain/wallet";
@@ -63,6 +65,19 @@ export function createAuth(db: Database, { origin, secret, production }: AuthOpt
     },
     telemetry: { enabled: false },
     plugins: [
+      {
+        id: "end-session",
+        endpoints: {
+          // Signing out names the session to end, because by the time the server
+          // hears of it the shared cookie may hold a newer one. Needs no session:
+          // the id is only ever told to the phone it belongs to. Ending one
+          // that has already gone is a success.
+          endSession: createAuthEndpoint("/end-session", { method: "POST", body: z.object({ sessionId: z.string().min(1).max(100) }) }, async (ctx) => {
+            authRepository(db).endSession(ctx.body.sessionId);
+            return ctx.json({ success: true });
+          }),
+        },
+      },
       passkey({
         rpID: origin.hostname,
         rpName: "Tally",

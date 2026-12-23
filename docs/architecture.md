@@ -41,7 +41,7 @@ If the connection drops after step 5, the phone sends the spend again. It made t
 | Accounts, sessions and links | `src/server/auth/`, behind an allowlist in `src/routes/api/auth.ts` | `test/auth/` |
 | What an invite says before anyone joins | `src/routes/api/invite.ts` | `test/server/inviteLook.test.ts` |
 | Setting up, joining and signing in on the phone | `src/client/authFlows.ts`, `src/components/auth/` | `test/routes/authPages.dom.test.tsx`, `e2e/journeys.spec.ts` |
-| Signing out, late answers and the shared cookie | `src/client/auth.ts`, `signOutMark.ts`, `authFetch.ts`; `src/routes/api/auth.ts` | `test/client/signOut.dom.test.tsx`, `test/auth/route.test.ts`, `e2e/signout.spec.ts` |
+| Signing out, late answers and the shared cookie | `src/client/auth.ts`, `signedOut.ts`, `authFetch.ts`; `src/routes/api/auth.ts` | `test/client/signOut.dom.test.tsx`, `test/auth/route.test.ts`, `e2e/signout.spec.ts` |
 | A fresh passkey check, and ending your other sessions | `src/server/auth/stepUp.ts`, `passkeyCheck.ts`; `src/db/models/auth/repo.ts` | `test/server/reveal.test.ts`, `account.test.ts` |
 | Settings on the phone: wallets, invites, passkeys, device links | `src/client/settings.ts`, `src/routes/settings/` | `test/routes/walletPanel.dom.test.tsx`, `deletedWallets.dom.test.tsx`, `gone.dom.test.tsx` |
 | The words for a failure | `src/client/problem.ts` | `test/routes/gone.dom.test.tsx` |
@@ -64,8 +64,8 @@ If the connection drops after step 5, the phone sends the spend again. It made t
 - **Touching the outbox.** Pick entries by their author (`createdBy`), never by whose cards the phone is showing. A queued entry exists nowhere else.
 - **Opening a panel over the page.** Use `useModalLayer` (`src/components/ui/`). It makes the page behind inert, holds toasts back, and lets Back close the panel.
 - **Adding a page.** Draw it in `AppShell` or `AuthPage`, which title it and move focus to its heading. If it needs focus somewhere else, take it in an effect as it opens.
-- **Starting a sign-in.** Wait for `finishSignOut()` (`src/client/auth.ts`) first, and stop if it says no. An owed sign-out ends whichever session the browser holds. Give any new Better Auth client `authFetch`, or a sign-out in another tab won't stop its sign-in.
-- **Reading the session.** Use `useSession` from `src/client/auth.ts`, not Better Auth's own. Only ours knows about an owed sign-out. A page that can be opened signed out uses `usePageSession`, or a later check empties its form.
+- **Starting a sign-in.** Give any new Better Auth client `authFetch` (`src/client/authFetch.ts`), or the phone won't learn the new session's id.
+- **Reading the session.** Use `useSession` from `src/client/auth.ts`, not Better Auth's own. Only ours knows which sessions this phone has signed out of. A page that can be opened signed out uses `usePageSession`, or a later check empties its form.
 - **Reloading the page from code.** Go through `whenNothingToLose` (`src/client/data.ts`). An entry the phone couldn't store lives only in the open tab.
 - **Telling server refusals apart on the phone.** Start sends a server function's error with status 200 and only its message, so `classifyTransportError` has to match the words. To show a failure, use `problemText` (`src/client/problem.ts`). The server never says what a "Not found" is about, so pass the words for what the person was doing: `CARD_GONE` if only the card can have gone, your own if it could be something else.
 - **Reading before writing in a transaction.** Start it with `.immediate()`. The commands in `src/cli/` write from another process, and SQLite fails a transaction that has already read instead of waiting for them.

@@ -1,7 +1,7 @@
 import { Button } from "@sixthshift/design-system/button";
 import { Message } from "@sixthshift/design-system/message";
 import { useEffect, useState } from "react";
-import { finishSignOut, usePageSession, useSignOutOwed } from "../../client/auth";
+import { checkSession, usePageSession, useSignOutOwed } from "../../client/auth";
 import { useSignIn } from "../../client/authFlows";
 import { useLocalCopy } from "../../client/data";
 import { SignOutButton } from "../../components/auth/SignOutButton";
@@ -11,7 +11,7 @@ import { AppLink } from "../../components/ui/AppLink";
 export function SignInPage() {
   const session = usePageSession();
   const copy = useLocalCopy();
-  const signOutOwed = useSignOutOwed() !== undefined;
+  const signOutOwed = useSignOutOwed();
   if (session.isPending) {
     return (
       <AuthPage title="Sign in">
@@ -77,9 +77,8 @@ function DevSignIn() {
   if (!enabled) return null;
   const signIn = async () => {
     setBusy(true);
-    if (!(await finishSignOut())) return setBusy(false);
-    const r = await fetch("/api/dev/signin", { method: "POST" });
-    if (r.ok) window.location.assign("/");
+    const signedIn = (await fetch("/api/dev/signin", { method: "POST" })).ok && (await checkSession());
+    if (signedIn) window.location.assign("/");
     else setBusy(false);
   };
   return (

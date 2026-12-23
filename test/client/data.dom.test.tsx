@@ -20,10 +20,10 @@ vi.mock("../../src/client/transport", () => ({
 vi.mock("better-auth/react", () => ({
   createAuthClient: () => ({
     $fetch: async (path: string) => {
-      if (path === "/sign-out") mocks.signedOut += 1;
+      if (path === "/end-session") mocks.signedOut += 1;
       return { data: { success: true }, error: null };
     },
-    $store: { atoms: { session: { get: () => ({ data: null, isPending: false, error: null, refetch: async () => {} }) } } },
+    $store: { atoms: { session: { get: () => ({ data: { session: { id: "s" } }, isPending: false, error: null, refetch: async () => {} }) } } },
     useSession: () => ({ data: null, isPending: false, error: null }),
   }),
 }));
