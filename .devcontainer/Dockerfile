@@ -64,6 +64,14 @@ RUN go install github.com/isaacphi/mcp-language-server@latest
 
 # --- project-specific below this line ---
 
+# What `bun run e2e` needs: Playwright's Chromium with its system libraries, and
+# lsof, which one spec uses to find the server it freezes. Keep the version in
+# step with `@playwright/test` in package.json: each wants its own Chromium.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends lsof \
+    && bunx playwright@1.64.1 install --with-deps chromium \
+    && rm -rf /var/lib/apt/lists/*
+
 # Source the shell config off the workspace bind mount rather than COPYing it,
 # so an alias edit costs a new shell instead of a rebuild. Guarded because the
 # mount is absent when this image is run outside the devcontainer.

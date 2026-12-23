@@ -50,11 +50,11 @@ Forwarded ports:
 | Port | What |
 |---|---|
 | 9977 | Tally dev server (`bun run dev`). With the machine-wide Traefik (`LocalWorkspace/devproxy`) running, also http://tally.localhost on port 80, via the `traefik.*` labels in `docker-compose.dev.yml` |
-| 4983 | Drizzle Studio (`bunx drizzle-kit studio`); `drizzle-kit` is a project dev dependency, so nothing is installed globally |
+| 4983 | Drizzle Studio (`bunx drizzle-kit studio`), published on host port 4987 so it doesn't collide with another project's container; `drizzle-kit` is a project dev dependency, so nothing is installed globally |
 
 Port 9978 (the e2e server) is used inside the container only and is not published.
 
-**Playwright's Chromium is not baked into the image.** Before the first `bun run e2e` in a new container, run `bunx playwright install --with-deps chromium` once.
+**Playwright's Chromium is baked into the image**, with `lsof`, which one browser test uses. The `Dockerfile` names Playwright's version, and each version wants its own Chromium. After `@playwright/test` moves in `package.json`, change it there too and rebuild. Until then, `bunx playwright install chromium` fetches the new one.
 
 **Passkeys in dev.** WebAuthn needs a secure context. Browsers grant that to `localhost` and `*.localhost` over plain HTTP, so open the dev server on one of those names, not a LAN IP.
 

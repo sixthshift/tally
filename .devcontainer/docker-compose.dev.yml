@@ -41,7 +41,10 @@ services:
       - TZ=Australia/Sydney
     ports:
       - '9977:9977' # Tally dev server, tally's port everywhere
-      - '4983:4983' # Drizzle Studio (`bunx drizzle-kit studio`)
+      # Drizzle Studio listens on 4983 in the container; published on 4987 so
+      # it does not collide with other projects' containers. A taken port leaves the
+      # container with no network at all.
+      - '4987:4983' # Drizzle Studio (`bunx drizzle-kit studio`)
     # Optional: the machine-wide Traefik (LocalWorkspace/devproxy) routes
     # http://tally.localhost on port 80 to the published 9977 above. Without
     # it these do nothing, and tally.localhost:9977 or localhost:9977 still
