@@ -59,7 +59,7 @@ If the connection drops after step 5, the phone sends the spend again. It made t
 
 ## Changes that are easy to get wrong
 
-- **Adding a field to a card.** Add it to `sanitise.ts` too. The phone keeps only the fields copied there, so a PIN sent by mistake is dropped. Decide whether the field needs encrypting, since notes and labels aren't.
+- **Adding a field to a card.** Follow one that is there: `grep -rlE 'noExpiry|no_expiry' src test docs` finds each place `noExpiry` goes, from its migration to the form and its tests. The easy one to miss is `src/client/store/sanitise.ts`. The phone keeps only the fields copied there, so that a PIN sent by mistake is dropped, and your field would be dropped too. Decide whether it needs encrypting, since notes and labels aren't. Add how to undo its migration to [Going back a version](deploy.md#going-back-a-version).
 - **Adding a server function that takes an id.** Start with `requireUser()`, find the card through `requireCard`, and add the function to the refusal tests. `requireCard` should go on skipping deleted cards. Use `cardState` to log to one and `restorableState` to restore one. Neither can leak a number.
 - **Changing a ledger rule.** A phone can go on running an old version after a deploy. The server must cope with entries an old phone thinks are valid, because a refused entry is lost.
 - **Writing the stored snapshot.** Give the meta record a new `revision` in the same transaction. A pull is stored only if the revision is the one it started from.

@@ -55,7 +55,7 @@ Pick the domain for good. Every passkey is tied to it, so on a new domain nobody
 
 The first start takes a minute.
 
-**After a start that failed, run `docker compose down` before the next one.** It removes the containers and their network, and keeps your data and certificates. Without it, Caddy can come up on an address [Tally doesn't trust](#the-proxy-and-client-addresses), and unable to find Tally.
+**After a start that failed, run `docker compose down` before the next one.** It removes the containers and their network, and keeps your data and certificates. Without it, Caddy can start with the wrong network address and be unable to find Tally, so every page is an error.
 
 What a failed start looks like:
 
@@ -106,7 +106,7 @@ It has worked when it says what it backed up, such as "Backed up 12 cards, 4 pho
 - `umask 077` lets only you read it. Names, balances, notes and sign-in records in it aren't encrypted.
 - It is called `.part` until it is finished. **A file still ending in `.part` isn't a good backup**, with one exception: if the message says photos are missing and to keep the file, take `.part` off its name yourself.
 
-**The key is not in the backup, and the backup can't be read without it.** Keep [the key](#back-the-key-up-somewhere-else-now) somewhere else, and copy the file off the machine. Caddy's own volumes don't need backing up: it gets a new certificate if they are lost.
+**The key is not in the backup, and without it nobody can read the numbers, PINs or photos.** Keep [the key](#back-the-key-up-somewhere-else-now) somewhere else, and copy the file off the machine. Caddy's own volumes don't need backing up: it gets a new certificate if they are lost.
 
 Before writing anything, the command opens every number, PIN and photo with the current key. If it can't open some, the key was changed, or those are damaged. Look for the old key while you still can.
 
@@ -136,12 +136,14 @@ If you set `TALLY_DATA_DIR`, use that path in place of `data`. Phones keep worki
 
 ## Restoring
 
-**A restore takes everyone back to the backup.** Spends, cards and members added since then are gone, from the phones as well: a phone replaces its copy with the server's at the next sync. Only entries still waiting to send survive, and only for cards that are in the backup. Someone you removed since the backup is a member again.
+**A restore takes everyone back to the backup.** Spends, cards and members added since then are gone, from the phones as well: a phone replaces its copy with the server's at the next sync. **So before you start Tally again, write down from a phone any card or spend added since the backup.** Only entries still waiting to send survive, and only for cards that are in the backup. Someone you removed since the backup is a member again.
 
-**It also brings back passkeys that were removed and sessions that were ended since the backup.** A phone you locked out can sync and sign in again. Step 3 deals with that.
+**It also brings back passkeys that were removed and sessions that were ended since the backup.** A phone you locked out can sync and sign in again. Step 3 deals with that. The reverse is true too: a passkey made since the backup is gone, and a phone that signed in since then is signed out. It shows its old copy until someone signs in.
 
-1. Set up the folder as in steps 2 to 4 at the top of this page, with **the same `TALLY_SECRET_KEY`** as the backup was made with, and the same `TALLY_PUBLIC_URL`. With another key, card numbers, PINs and photos can't be read. With another address, the existing passkeys won't work.
+1. On a new machine, follow the [quick start](../README.md#quick-start) as far as the `.env` file, but don't make a new key. Then [point the domain at the machine](#1-point-the-domain-at-the-machine). Use the version of Tally that made the backup, or a newer one. On any machine, `.env` needs **the same `TALLY_SECRET_KEY`** as the backup was made with, and the same `TALLY_PUBLIC_URL`. With another key, card numbers, PINs and photos can't be read. With another address, the existing passkeys won't work.
 2. Put the data back, then start. The second command keeps the current data; leave it out if there is none.
+
+   If you set `TALLY_DATA_DIR`, run these one at a time. Move that folder aside in place of `data`, and once the backup is unpacked, move its `data` folder to that path. If the old folder is still there, yours lands inside it and Tally opens the old data.
 
    ```bash
    docker compose stop tally
@@ -153,13 +155,15 @@ If you set `TALLY_DATA_DIR`, use that path in place of `data`. Phones keep worki
 
    Keep the wait. On a Mac, Docker can go on using the folder you just moved, so Tally would open the old data.
 
-   If you set `TALLY_DATA_DIR`, move the unpacked `data` folder to that path before you start Tally.
-
 3. Straight away, shut out what was shut out before:
-   - **Everyone who has lost a phone since the backup** removes its passkey again, in Settings › Devices. That also ends its session. Only they can do it.
+   - **Everyone who has lost a phone since the backup** removes its passkey again, in Settings › Devices. That also ends its session. Only they can do it. If their new phone was added after the backup, it can't sign in: the admin first makes them a [device link](troubleshooting.md#someone-has-lost-every-device).
    - **Anyone who used Sign out my other devices since the backup** does it again, in the same place.
    - **Wallet owners** remove again anyone they had removed, and revoke invites they don't want.
-4. Open a card and check that its number shows. Reveal a PIN, and look at a photo. Once all is well, delete `data-before-restore`. On Linux that needs `sudo`: Docker's files belong to root.
+4. Check that it worked. A number showing on a phone proves nothing, because it may come from the phone's own copy.
+   - The line at the top of the **Cards** page should say "Synced just now".
+   - Then make a fresh [backup](#backups). It refuses if the key can't open every number, PIN and photo.
+
+   Once all is well, delete `data-before-restore`. On Linux that needs `sudo`: Docker's files belong to root.
 
 If nobody can sign in as the admin afterwards, [make them a link](troubleshooting.md#if-its-the-admin).
 

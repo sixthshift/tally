@@ -9,9 +9,11 @@ It is built for the register. From unlocking your phone to a logged spend should
 - **Works offline.** Your phone keeps its own copy, so the barcode shows and spends log in a shop with no signal. They send when you're back online.
 - **Shared wallets.** Put cards in a wallet such as "Household", and everyone in it sees them all. The activity page shows who used which card.
 - **Passkeys, nothing else.** No passwords. Your phone's face or fingerprint unlock signs you in. Accounts are by invitation only.
-- **Encrypted at rest.** Card numbers, PINs and photos are encrypted with a key that is never stored with the data. Showing a PIN asks for your passkey again.
+- **Encrypted at rest.** Card numbers, PINs and photos are encrypted with a key kept outside the database. Showing a PIN asks for your passkey again.
 
-Tally can't look balances up for you: retailers don't allow it. It links to the retailer's balance page instead.
+Tally can't look balances up for you: retailers don't allow it. It links to the retailer's balance page instead. So a balance is only right while everyone logs their spends.
+
+**Nobody has recorded scanning one of its barcodes at a real till yet.** Keep the plastic card until you have.
 
 ## Quick start
 
@@ -97,7 +99,7 @@ Open your Tally address in the phone's browser and add it to the home screen:
 - **iPhone:** in Safari, tap Share, then **Add to Home Screen**.
 - **Android:** in Chrome, tap ⋮, then **Add to Home screen** or **Install app**.
 
-It then opens full screen, like an app, and keeps working without signal.
+It then opens full screen, like an app. Open it there once with a connection, and sign in if it asks. From then on it works without signal.
 
 To add someone else, open the wallet in Settings and tap **Invite someone**. Send them the link however you like. It works once, for 48 hours.
 
@@ -131,7 +133,9 @@ Card numbers, PINs and photos in that folder are encrypted with your key. Everyt
 
 ## Backup, restore and update
 
-A backup has two halves, and you need both: **the data folder** and **the key**. Keep them apart. The data without the key can't be read, which makes a lost backup safe. It's also why losing the key loses every card.
+A backup has two halves, and you need both: **the data folder** and **the key**. Keep them apart. The key is in `.env`, beside `data/`, so don't copy the whole folder as one backup.
+
+Without the key, nobody can read the card numbers, PINs or photos in a backup, and that includes you if you lose it. Anyone can still read the names, balances and notes, so keep the backup private too.
 
 One command backs up the data while Tally runs, and checks that your key opens it. [Deploying Tally](docs/deploy.md#backups) has it, and the steps to [restore](docs/deploy.md#restoring) and [update](docs/deploy.md#updating). Back up before each update.
 

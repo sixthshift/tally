@@ -78,7 +78,7 @@ With an agent's made-up number, software read the screenshot. That doesn't prove
 
 ### Where to stop
 
-**A simulated year isn't a trial.** An agent checked 138 made-up years, of four people on eight phones, against a separate model of the spec. It found [two faults](#next), and three old ones put back. With the two repaired, balances, history and sharing matched, and no loss went untold. Real browsers, pages and photos weren't covered.
+**A simulated year isn't a trial.** An agent checked 138 made-up years, of four people on eight phones, against a separate model of the spec. It found [two faults](#done), and three old ones put back. With the two repaired, balances, history and sharing matched, and no loss went untold. Real browsers, pages and photos weren't covered.
 
 Beyond those repairs, only a trial makes either promise more believable. Speed isn't the doubt. With 200 cards and 5,000 entries, in Chromium slowed 15 times, a spend took 2.3 seconds. That was before the new look, and nobody has timed it since.
 

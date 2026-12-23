@@ -20,7 +20,7 @@ Nothing is lost, so **don't log it again**. If the card still has money on it, [
 
 ## "Not saved on this device yet"
 
-Tally still has what you logged, and is trying to send it. **Don't log it again, and don't close or reload Tally** until the line at the top of Home stops saying "keep Tally open". The **Reload** button on "A new version is ready" is safe: Tally sends the entry before it reloads.
+Tally still has what you logged, and is trying to send it. **Don't log it again, and don't close or reload Tally** until the line at the top of the **Cards** page stops saying "keep Tally open". The **Reload** button on "A new version is ready" is safe: Tally sends the entry before it reloads.
 
 If you closed it too soon, look at the card's history once Tally has synced. If the line isn't there, log it again.
 
@@ -56,11 +56,12 @@ The phone's storage refused to delete the cards, so anyone using this phone coul
 
 ## A phone is lost or stolen
 
-Someone who can unlock the phone sees every card number and barcode, without signing in. They can't see a PIN without passing the phone's passkey check.
+Someone who can unlock the phone sees every card number and barcode, without signing in. A PIN also takes the phone's passkey check, but knowing the phone's passcode normally passes that. So if they know it, assume they can see PINs too while the phone is signed in, and add a device of their own. Get to step 2 quickly.
 
 Do these in order:
 
 1. **Lock or erase the phone** with the phone maker's own service, such as Find My on an iPhone. Only this step protects what's already on it.
+   - If you can't, one other thing can clear the cards, and only before step 2. If a wallet's owner removes you from the wallet, its cards go from your phones at their next sync. Don't wait for it: someone has to open Tally on the lost phone. A wallet's only owner can't be removed.
 2. **Remove its passkey.** On another device where you're signed in, go to Settings › Devices. This also signs out all your other devices, so the lost phone stops syncing and can't sign in again with that passkey. Unused device links, including any made on the lost phone, stop working. If the lost phone was your only device, [get back in first](#someone-has-lost-every-device).
 3. **Look for ways back in.** Check your wallets for people and invites you don't recognise. Check Settings › Devices for a passkey you don't recognise: someone may have used a device link before step 2.
 4. **Spend or move the money** on any card that matters.
@@ -69,13 +70,13 @@ If you can't tell which passkey is the lost phone's, use **Sign out my other dev
 
 Neither button erases anything. Tally on the lost phone still shows every card it had. The same goes for [a computer you signed in on](how-it-behaves.md#on-a-computer). Nothing logged there is sent unless you sign in on it again.
 
-One thing can clear the cards, and only before step 2. If a wallet's owner removes you from the wallet, its cards go from your phones at their next sync. Don't wait for it: someone has to open Tally on the lost phone. A wallet's only owner can't be removed.
-
 A passkey may also be shared across your devices by Apple or Google. Removing it from Tally then stops it on all of them.
 
 ## Someone has lost every device
 
 The **admin** opens Settings › People and backups, taps **Device link** beside their name, and sends them the link. It works once, for 15 minutes. Opening it on the new phone makes a passkey for their account.
+
+**They aren't finished yet.** The lost devices are still signed in. On the new phone, they open Settings › Devices and remove the passkeys of the devices they lost.
 
 ### If it's the admin
 
@@ -103,7 +104,7 @@ Their account still exists, and Tally has no way to delete one.
 
 ## A card has vanished
 
-Search for it on Home. The search covers the archive, where used-up and expired cards go by themselves. For 90 days, it also says if someone deleted the card, or moved it to a wallet you're not in.
+Search for it on the **Cards** page. The search covers the archive, where used-up and expired cards go by themselves. For 90 days, it also says if someone deleted the card, or moved it to a wallet you're not in.
 
 - **Deleted:** open Archive › **Deleted cards**, with a connection, and tap **Restore**, however long ago it was. If it isn't listed, you joined after it was deleted: ask someone who was in the wallet then. If they have all left, nobody can restore it in the app. Being invited back counts as joining afterwards.
 - **Moved:** ask the person named. Only someone in its new wallet can move it back.

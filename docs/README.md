@@ -6,6 +6,7 @@ Tally keeps the gift cards a household shares on everyone's phone, with a balanc
 |---|---|
 | Judge the idea: who it's for, what it promises, what it refuses, what could sink it | [Intent](intent.md) |
 | Set it up | [Quick start](../README.md#quick-start) for the commands, then [Deploying Tally](deploy.md) for the reasons and the failures |
+| Join: someone sent you an invite | [If you were sent an invite](how-it-behaves.md#if-you-were-sent-an-invite) |
 | Know what will happen before you do something | [How Tally behaves](how-it-behaves.md) |
 | Fix something: a lost phone, a wrong balance, a spend that was refused | [When something goes wrong](troubleshooting.md) |
 | Look up the exact rule | [Spec](spec.md) |

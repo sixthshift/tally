@@ -26,7 +26,7 @@ Set `TALLY_DEV_LOGIN=1` (in `.devcontainer/.env`, or in front of `bun run dev`) 
 
 It is left out of production builds. While it is on, anyone on your network who can reach port 9977 can sign in as Dev.
 
-`TALLY_SECRET_KEY` is optional here: dev and tests have [a fixed key](spec.md#74-encryption-at-rest).
+`TALLY_SECRET_KEY` is optional here: dev and tests have [a fixed key](spec.md#74-encryption-at-rest). That key is public, in the source, so don't put real cards in a dev server that uses it.
 
 ## The gate
 

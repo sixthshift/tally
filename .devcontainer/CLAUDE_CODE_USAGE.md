@@ -38,7 +38,7 @@ codexd       # codex --yolo (alias)
 - ✅ **No host filesystem** beyond this project's workspace and the explicit read-only Codex credential file.
 - ✅ **No SSH keys in the container** — agent forwarding only; keys can be used for git, never read.
 - ✅ **No docker socket** — the host Docker daemon is unreachable.
-- ⚠️ **Full network egress.** A prompt-injected agent could exfiltrate anything readable inside the container: this project's source, agent credentials, and whatever is in `.devcontainer/.env`. Accepted risk — keep only low-value dev credentials in `.env`. If this project ever holds credentials whose theft would hurt, add the egress firewall (see the skill's optional blocks).
+- ⚠️ **Full network egress.** A prompt-injected agent could exfiltrate anything readable inside the container: this project's source, agent credentials, whatever is in `.devcontainer/.env`, and the cards in `./data/`, which the public development key opens unless you set your own. Don't put real cards in it. Accepted risk — keep only low-value dev credentials in `.env`. If this project ever holds credentials whose theft would hurt, add the egress firewall (see the skill's optional blocks).
 - ⚠️ Both agents run as **root inside the container** — full access within it, by design.
 
 ## Project specifics

@@ -1,6 +1,14 @@
 # How Tally behaves
 
-You and Sam share a wallet called Home. It holds one Myer card with $50 on it. This page follows that card. The exact rules are in the [spec](spec.md).
+You and Sam share a wallet called Household. It holds one Myer card with $50 on it. This page follows that card. The exact rules are in the [spec](spec.md).
+
+## If you were sent an invite
+
+Open the link on your phone, enter your name and make a passkey. A passkey signs you in with the phone's face, fingerprint or screen lock, so there is no password. You then see every card in the wallet, and everyone in it sees what you log.
+
+[Add Tally to your home screen](../README.md#on-your-phone) too. Open it there once with a connection, and sign in if it asks. After that it works in a shop with no signal.
+
+The link works once, for 48 hours. If it has stopped working, ask for another.
 
 ## Why the balance is what it is
 
@@ -48,7 +56,7 @@ A PIN is never stored on the phone. It hides 30 seconds after you reveal it, or 
 
 ## Saved on the phone, or saved for everyone
 
-The message "−$12.40 · $37.60 left" means the spend is on **your** phone. Sam can't see it until the server has it. The small line at the top of Home says which:
+The message "−$12.40 · $37.60 left" means the spend is on **your** phone. Sam can't see it until the server has it. The small line at the top of the **Cards** page says which:
 
 | It says | It means |
 |---|---|
@@ -62,11 +70,16 @@ Tally syncs only while it's open. If you log a spend and close the app with no s
 
 ## On a computer
 
-You sign in on a laptop to add some cards, then close the browser. Tally on the laptop now holds what your phone holds: every card, its number and its history, but no PINs. Anyone who opens that browser can read them, without signing in.
+You sign in on a laptop to add some cards, then close the browser. Tally on the laptop now holds what your phone holds: every card, its number and its history, but no PINs. Until you sign out, anyone who opens that browser is using Tally as you. They can read every number, change or delete cards, and invite people to wallets you own.
 
-Time doesn't clear them. Your session ends after 30 days without use, and **Sign out my other devices** ends it sooner, but both leave the cards on the laptop, to look at only.
+**Sign out** on the laptop itself ends that, and takes the cards off it. If you made a passkey on the laptop, it stays there and can sign in again, so remove it too, in Settings › Devices on your phone.
 
-**Sign out** on the laptop itself takes the cards off it. If you have left a computer you can't get back to, end its session from Settings › Devices, and treat the numbers on it as seen.
+If you can't get back to the laptop, use Settings › Devices on your phone:
+
+1. If you made a passkey on the laptop, **Remove** it. If not, use **Sign out my other devices**. Either one signs out all your devices but the one you're holding.
+2. Check your wallets for people and invites you don't recognise.
+
+The laptop can then change nothing, but **it still shows its copy of the cards**. So does one whose session ran out by itself, after 30 days without use. Treat those numbers as seen.
 
 ## Two people, one phone
 
@@ -76,7 +89,7 @@ A spend belongs to whoever logged it. Say you log one with no signal, your sessi
 
 A card moves to **Archive** when its balance is exactly $0, when its expiry date has passed, or when someone archives it. It is still usable on the expiry day itself.
 
-A card that expires within 30 days appears under **Expiring soon**. That is the only reminder: Tally sends no notifications. It needs the date recorded. A line near the bottom of Home lists the cards without one.
+A card that expires within 30 days appears under **Expiring soon**. That is the only reminder: Tally sends no notifications. It needs the date recorded. A line near the bottom of the **Cards** page lists the cards without one.
 
 ## Who can do what
 
@@ -89,7 +102,7 @@ A card that expires within 30 days appears under **Expiring soon**. That is the 
 
 In practice:
 
-- **Sam can move a card to a wallet only Sam can see.** Activity, and a search on Home, say who moved it, but not where. You can't move it back: ask Sam.
+- **Sam can move a card to a wallet only Sam can see.** Activity, and a search on the **Cards** page, say who moved it, but not where. You can't move it back: ask Sam.
 - **Deleting a card isn't final, and it isn't erasing.** Anyone who was in the wallet then, and still is, can bring it back from Archive › **Deleted cards**, however late. Someone invited since can't, even as an owner. The server keeps the card's data either way.
 - **Deleting a wallet takes all its cards from everyone.** Anyone who owned it then can bring it back in Settings.
 - **A spend still counts if the card, or its wallet, is deleted before it arrives.** If Sam had moved the card instead, your spend would be refused, because you can't see that card any more.
