@@ -17,7 +17,7 @@ test("adding a card asks, by keyboard too, and each answer shows on the card's p
     ["Kmart", "Not sure", "Expiry not recorded"],
   ] as const) {
     await page.goto("/cards/new", { waitUntil: "networkidle" });
-    await page.getByLabel(/^Merchant/).fill(merchant);
+    await page.getByLabel(/^Shop/).fill(merchant);
     await page.getByRole("textbox", { name: /^Balance/ }).fill("50");
     for (const name of ["Has a date", "No expiry", "Not sure"]) await expect(choice(page, name)).toHaveAttribute("aria-checked", "false");
 
@@ -72,6 +72,8 @@ test.describe("offline", () => {
     await expect(choice(page, "Not sure")).toHaveAttribute("aria-checked", "true");
     await choice(page, "No expiry").click();
     await page.getByRole("button", { name: "Save changes" }).click();
+    // The form has a "No expiry" of its own, so wait for the card's page first.
+    await expect(page).toHaveURL(/\/cards\/[0-9a-f-]{36}$/);
     await expect(page.getByText("No expiry", { exact: true })).toBeVisible();
     await page.getByRole("link", { name: "Back" }).click();
     await expect(page.locator("summary")).toContainText("1 card");

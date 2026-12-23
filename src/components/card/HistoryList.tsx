@@ -4,6 +4,7 @@ import type { AuditView, Departure } from "../../domain/sync";
 import { formatDate, formatRelative } from "../../lib/dates";
 import { formatCents, formatDelta } from "../../lib/money";
 import { LockIcon } from "../ui/icons";
+import { cardTone } from "./tone";
 
 export type HistoryListProps = {
   /** A card's rows from `entriesFor`, or several cards' for Activity. Voids aren't lines: they mark the row they cancel. */
@@ -101,14 +102,15 @@ function EntryLine({
   const amount = entryAmount(row, currency);
   const amountTone = row.voided ? "text-fg-subtle" : row.kind === "topup" ? "text-fg-success" : row.kind === "check" ? "text-fg-subtle" : "text-fg-normal";
   return (
-    <li className="flex items-start gap-3 py-3">
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <p className={cn("font-medium text-fg-normal", row.voided && "text-fg-subtle")}>
-          {row.voided ? <del>{title}</del> : title}
+    <li className="flex items-start gap-3 py-3 @max-narrow:flex-wrap @max-narrow:gap-y-1">
+      {cardName !== undefined && <span aria-hidden="true" {...cardTone(cardName, "active", "mt-1 h-6 w-9 shrink-0 rounded-sm @max-narrow:hidden")} />}
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5 @max-narrow:basis-full">
+        <p className={cn("break-words font-medium text-fg-normal", row.voided && "text-fg-subtle")}>
+          {row.voided ? <del>{cardName ?? title}</del> : (cardName ?? title)}
           {row.voided && <span className="ml-2 font-normal text-fg-subtle text-sm">{undoneBy === undefined ? "Undone" : `Undone by ${undoneBy}`}</span>}
         </p>
         <p className="text-fg-subtle text-sm">
-          {cardName !== undefined && <>{cardName} · </>}
+          {cardName !== undefined && <>{title} · </>}
           {by} · <When at={row.occurredAt} now={now} />
           {row.pending && <> · Waiting to send</>}
         </p>
@@ -118,15 +120,15 @@ function EntryLine({
         )}
         {row.note !== null && <p className={cn("break-words text-fg-normal text-sm", row.voided && "text-fg-subtle line-through")}>{row.note}</p>}
       </div>
-      <div className="flex shrink-0 flex-col items-end gap-1">
-        <span className={cn("font-mono font-medium tabular-nums", amountTone)}>{row.voided ? <del>{amount}</del> : amount}</span>
+      <div className="flex shrink-0 flex-col items-end">
+        <span className={cn("font-semibold tabular-nums", amountTone)}>{row.voided ? <del>{amount}</del> : amount}</span>
         {onUndo !== undefined && !row.voided && (
           <button
             type="button"
             disabled={undoDisabled}
             onClick={() => onUndo(row)}
             aria-label={`Undo ${title.toLowerCase()} of ${amount}`}
-            className="-mr-2 flex min-h-11 cursor-pointer items-center rounded-md px-2 font-medium text-fg-brand text-sm hover:bg-bg-subtle-hovered focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:text-fg-subtle"
+            className="-my-1.5 -mr-2 flex min-h-11 cursor-pointer items-center rounded-md px-2 font-medium text-fg-brand text-sm hover:bg-bg-subtle-hovered focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:text-fg-subtle"
           >
             Undo
           </button>

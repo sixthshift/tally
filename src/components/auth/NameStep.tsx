@@ -26,7 +26,7 @@ export function NameStep({ name, setName, onSubmit, busy, disabled = false, erro
       }}
     >
       <FormField label="Your name" description="What the people you share cards with will see.">
-        <TextInput className="h-11 text-base" value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" maxLength={80} required />
+        <TextInput className="h-12 text-base" value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" maxLength={80} required />
       </FormField>
       {error !== undefined && (
         <Message intent="danger" role="alert">
@@ -41,4 +41,4 @@ export function NameStep({ name, setName, onSubmit, busy, disabled = false, erro
   );
 }
 
-export const PASSKEY_HINT = "A passkey signs you in with this phone's face, fingerprint or screen lock. There's no password.";
+export const PASSKEY_HINT = "A passkey signs you in with this device's face, fingerprint or screen lock. There's no password.";

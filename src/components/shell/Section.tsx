@@ -1,21 +1,21 @@
 import { Card } from "@sixthshift/design-system/card";
-import { SectionTitle } from "@sixthshift/design-system/section-title";
 import { cn } from "@sixthshift/design-system/utils";
 import { type ReactNode, useId } from "react";
+import { AppLink } from "../ui/AppLink";
+import { ChevronRightIcon } from "../ui/icons";
 
 /**
- * A titled part of a page: a small-caps `h2` label on the page's base
- * surface, with whatever it holds beneath. `aside` sits at the label's right,
- * for a count or a quiet link.
+ * A titled part of a page: an `h2` on the page's base surface, with whatever
+ * it holds beneath. `aside` sits at its right, for a count or a quiet link.
  */
 export function Section({ title, aside, children, className }: { title: string; aside?: ReactNode; children: ReactNode; className?: string }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className={cn("flex flex-col gap-2", className)}>
-      <div className="flex min-h-6 items-end justify-between gap-3 px-1">
-        <SectionTitle as="h2" id={id}>
+    <section aria-labelledby={id} className={cn("flex flex-col gap-2.5", className)}>
+      <div className="flex min-h-6 items-baseline justify-between gap-3 px-1">
+        <h2 id={id} className="font-semibold text-fg-normal">
           {title}
-        </SectionTitle>
+        </h2>
         {aside !== undefined && <div className="text-fg-subtle text-sm">{aside}</div>}
       </div>
       {children}
@@ -24,20 +24,62 @@ export function Section({ title, aside, children, className }: { title: string; 
 }
 
 /**
- * The one elevated surface a list of rows sits in. Rows are divided by
- * hairlines and carry their own padding, so a row's tap target runs edge to edge.
+ * The one surface a list of rows sits in. Rows are divided by hairlines and
+ * carry their own padding, so a row's tap target runs edge to edge.
  */
 export function DataCard({ children, className, ...rest }: { children: ReactNode; className?: string } & React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <Card variant="elevated" size="sm" className={cn("flex flex-col divide-y divide-border-subtle overflow-hidden p-0", className)} {...rest}>
+    <Card size="sm" className={cn("flex flex-col divide-y divide-border-subtle overflow-hidden rounded-xl border-border-subtle p-0", className)} {...rest}>
       {children}
     </Card>
   );
 }
 
-/** The lines below the cards: what isn't needed at the register. A link, or a `<summary>`. */
-export const QUIET_LINE =
-  "flex min-h-12 items-center gap-3 rounded-lg px-3 @max-narrow:flex-wrap @max-narrow:gap-x-2 @max-narrow:gap-y-0 @max-narrow:px-2 text-fg-subtle transition-colors hover:bg-bg-subtle-hovered hover:text-fg-normal focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring";
+const TAP_ROW =
+  "flex min-h-14 w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-bg-subtle-hovered active:bg-bg-subtle-pressed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-50";
+
+type TapRowProps = {
+  icon?: ReactNode;
+  label: ReactNode;
+  description?: ReactNode;
+  /** At the right, before a link's chevron: a count, or a badge. */
+  aside?: ReactNode;
+  className?: string;
+};
+
+function TapRowBody({ icon, label, description, aside }: TapRowProps) {
+  return (
+    <>
+      {icon !== undefined && <span className="shrink-0 text-fg-subtle">{icon}</span>}
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="break-words font-medium">{label}</span>
+        {description !== undefined && <span className="break-words text-fg-subtle text-sm">{description}</span>}
+      </span>
+      {aside !== undefined && <span className="shrink-0 text-fg-subtle text-sm">{aside}</span>}
+    </>
+  );
+}
+
+/** A row that goes somewhere: the whole of it is the link. */
+export function LinkRow({ href, className, ...body }: TapRowProps & { href: string }) {
+  return (
+    <AppLink href={href} className={cn(TAP_ROW, className)}>
+      <TapRowBody {...body} />
+      <span className="shrink-0 text-fg-subtle">
+        <ChevronRightIcon size={18} />
+      </span>
+    </AppLink>
+  );
+}
+
+/** A row that does something: the whole of it is the button. */
+export function ActionRow({ onClick, disabled, busy, className, ...body }: TapRowProps & { onClick: () => void; disabled?: boolean; busy?: boolean }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled || busy} aria-busy={busy || undefined} className={cn(TAP_ROW, className)}>
+      <TapRowBody {...body} />
+    </button>
+  );
+}
 
 /** A setting or fact: label (and a line of description) on the left, a value or control on the right, wrapping under on a narrow phone. */
 export function Row({ label, description, children, className }: { label: ReactNode; description?: ReactNode; children?: ReactNode; className?: string }) {

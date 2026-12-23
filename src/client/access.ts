@@ -24,7 +24,7 @@ export const OFFLINE_REASON = "Needs a connection.";
 /** The pure rule behind `useWriteAccess`. */
 export function writeAccess(state: { online: boolean; hasCopy: boolean; error?: string }): WriteAccess {
   const signedOut = state.error === "signed-out";
-  const logReason = signedOut ? SIGNED_OUT_REASON : !state.hasCopy ? "Tally hasn't synced on this phone yet." : undefined;
+  const logReason = signedOut ? SIGNED_OUT_REASON : !state.hasCopy ? "Tally hasn't synced on this device yet." : undefined;
   const changeReason = signedOut ? SIGNED_OUT_REASON : !state.online ? OFFLINE_REASON : undefined;
   return {
     canLog: logReason === undefined,

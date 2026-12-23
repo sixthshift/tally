@@ -69,7 +69,7 @@ test("with nothing to go on, it names nothing", () => {
 
 test("a call the server's version of Tally doesn't have says the versions differ", () => {
   expect(problemText(new Error("Server function info not found for 4f1c0e5a9b"))).toBe(
-    "This phone and the server have different versions of Tally. Open Tally again."
+    "This device and the server have different versions of Tally. Open Tally again."
   );
 });
 

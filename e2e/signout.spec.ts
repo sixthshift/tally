@@ -4,7 +4,7 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import { addAuthenticator, BASE, expect, seed, signUp, test } from "./fixtures";
 
-const OWED = "Your cards are gone from this phone. The sign-out will finish as soon as this phone can reach Tally.";
+const OWED = "Your cards are gone from this device. The sign-out will finish as soon as this device can reach Tally.";
 
 /** `name` signed in on this page, with one $50 card synced to the phone. Returns the card's id. */
 async function signedInWithCard(page: Page, name: string): Promise<string> {
@@ -309,7 +309,7 @@ test.describe("a phone signed out from another device", () => {
 
 test("signing out my other devices stops them syncing, keeps their unsent spend, and keeps this one signed in", async ({ page, context, browser }) => {
   const cardId = await signedInWithCard(page, "Dee");
-  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await page.goto("/settings/devices", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Add a device" }).click();
   const link = await page.getByLabel("Device link").inputValue();
 

@@ -114,7 +114,7 @@ It makes a temporary copy inside the container first, so Docker's disk needs as 
 
 ### See when the last one was made
 
-The admin sees the date in Settings › **Backups**. It is when the command last finished, so check for yourself that the file is where you keep it.
+The admin sees the date in Settings › **People and backups**. It is when the command last finished, so check for yourself that the file is where you keep it.
 
 It counts only backups made with the command above, by a version of Tally that records them. After a restore it starts again, with none recorded. If it shows an error each time you open it, the next backup should put it right.
 

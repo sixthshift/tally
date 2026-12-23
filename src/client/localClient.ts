@@ -31,9 +31,9 @@ export class EntryRefusedError extends Error {
 }
 
 const REFUSAL_TEXT: Partial<Record<EntryRefusedError["reason"], string>> = {
-  no_local_copy: "Tally hasn't synced on this phone yet.",
+  no_local_copy: "Tally hasn't synced on this device yet.",
   signed_out: "Sign in to log entries.",
-  unknown_card: "That card isn't on this phone.",
+  unknown_card: "That card isn't on this device.",
   note_too_long: `Keep the note under ${MAX_NOTE_LENGTH} characters.`,
   amount_not_positive: "Enter an amount above $0.",
   amount_not_integer: "Enter an amount in dollars and cents.",

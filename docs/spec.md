@@ -26,14 +26,14 @@ The app gets used only if logging a spend is faster than forgetting to. So the o
 
 ### 3.2 Adding a card
 
-One screen. Only **merchant**, **balance** and an answer about **expiry** are required. It needs a connection, and a wallet to put the card in (§3.5).
+One screen, headed by the card itself, which takes shape as you type. Only the **shop**, **balance** and an answer about **expiry** are required. It needs a connection, and a wallet to put the card in (§3.5).
 
-- **Merchant** — with suggestions from merchants already used.
+- **Shop** — with suggestions from shops already used. The rest of this page calls it the merchant.
 - **Balance** — becomes the card's first balance check (§5).
 - **Card number** — saved and copied without spaces. A number that is all digits is shown in groups of four, and breaks across lines only between them. One with letters or dashes is shown as typed.
 - **PIN** — optional, hidden while typing.
 - **Expiry** — **Has a date**, **No expiry** or **Not sure**, with none selected at first. **Not sure** saves the card as not recorded.
-- **Barcode** — `Code 128` (default), `QR`, `EAN-13`, or `None`. A preview is drawn as you type, to hold against the physical card.
+- **Barcode** — `Code 128` (default), `QR`, `EAN-13`, or `None`. Asked only once there is a number, and drawn as you type, to hold against the physical card.
 - **Wallet** — defaults to the last one used. Hidden when you belong to only one.
   - If it goes while the form is open, what was typed stays. Tally asks you to choose another, or says the card can't be saved if you have none.
 - More (collapsed): **label** (such as "Birthday from Mum"), **balance-check link** (the retailer's own page), **notes**, and **photos** of the front and back.
@@ -43,9 +43,9 @@ One screen. Only **merchant**, **balance** and an answer about **expiry** are re
 ### 3.3 At the register (the flow that matters)
 
 1. Open the app. Home shows every card, with search at the top. Search isn't focused, because the keyboard would cover the cards.
-2. Tap the card. Its page leads with the **balance**, then the **barcode**, the number, and the PIN's row if the card has a PIN.
+2. Tap the card. Its page is headed by the card, in its own colour, with the **balance**. One white panel holds what the till needs: the **barcode**, the number, and the PIN's row if the card has a PIN.
 3. Tap the barcode for **full-screen mode**, white in both themes. It also shows the merchant, the balance, the number, the PIN's row and the page's primary button. Only **Close**, Escape and the phone's Back button close it, so a tap that misses a button can't end it mid-payment.
-4. Tap **Log spend**, on the card's page or the full-screen barcode. A sheet rises with a dollar keypad, a **Whole balance** shortcut and an optional note.
+4. Tap **Log spend**, on the card's page or the full-screen barcode. A sheet rises with a dollar keypad, a **Whole balance** shortcut and an optional note. It says what the amount would leave on the card.
    - It fits a 390×844 phone without scrolling, and a double tap on **Save** logs one spend.
    - On a keyboard, Enter saves too, as long as no button has focus. A key of the pad just clicked with a mouse doesn't count, though it keeps focus: Enter there saves, and never types the key again. Clicking **Whole balance** moves focus to the amount, so Enter then saves what the amount says. Pressed from the keyboard, it keeps focus. Enter never saves an amount that **Save** wouldn't, nor saves twice.
    - Cancelling returns to the barcode if it was opened there, in case the card needs another scan. Saving closes both.
@@ -83,14 +83,14 @@ This works fully offline (§6), except **Reveal PIN** (§7.3).
 
 From the top:
 
-1. **Sync line** — when this phone last synced, or why it can't. It turns to the error colour only when something is waiting to send and can't, or couldn't be stored on this phone. In the second case it also says "keep Tally open".
+1. **Add card**, beside the page's title, and the **sync line** under it — when this phone last synced, or why it can't. It turns to the error colour only when something is waiting to send and can't, or couldn't be stored on this phone. In the second case it also says "keep Tally open".
 2. **Search.**
 3. **Expiring soon** — cards expiring within 30 days, soonest first. Hidden when there are none.
-4. **Cards** — every active card, sorted by merchant, with its label and balance. The wallet's name shows only when you're in more than one.
+4. **Cards** — the rest, sorted by merchant, each with its label and balance. The wallet's name shows only when you're in more than one. No card is listed twice.
 5. **Expiry not recorded** — one quiet line with a count, closed on each visit. It opens to list the usable cards with neither a date nor a "No expiry" answer.
 6. **Archive** — a link, there even with no cards, because it leads to the deleted ones.
 
-**In no wallet**, because yours was deleted, or you left or were removed, Home keeps only the sync line. Below it, "You're not in a wallet" says what you can do, and **Go to wallets** opens that part of Settings. Add card shows the same instead of its form. It goes by the phone's copy, so never before the first sync. From a sync failing until one works, both say "No wallet on this phone yet" instead, because you may have joined one since.
+**In no wallet**, because yours was deleted, or you left or were removed, Home keeps only the sync line. Below it, "You're not in a wallet" says what you can do, and **Go to wallets** opens Settings. Add card shows the same instead of its form. It goes by the phone's copy, so never before the first sync. From a sync failing until one works, both say "No wallet on this phone yet" instead, because you may have joined one since.
 
 **Totals** across cards are shown only on the archive and activity pages, never as a headline. There is one line per currency. Every card made in the app is AUD: only the server function accepts another.
 
@@ -98,7 +98,7 @@ From the top:
 
 ### 3.6 Activity
 
-`/activity` shows the latest 100 entries across every wallet you're in. Older ones are on each card's page. Above them is **Spent in the last 30 days**, per currency.
+`/activity` shows the latest 100 entries across every wallet you're in, day by day, each led by its shop. Older ones are on each card's page. Above them is **Spent in the last 30 days**, per currency.
 
 Among them is a line for each card that has left your sight: "Ann deleted Myer (Birthday)", or "Ann moved Myer (Birthday) to a wallet you're not in".
 
@@ -115,22 +115,28 @@ Among them is a line for each card that has left your sight: "Ann deleted Myer (
   - If the reply to joining is lost, joining again works for the person who used the invite, while they're still in the wallet. It changes nothing.
 - **A dead link** of any kind says so in the same words, whatever killed it. To anyone signed out it also offers **Sign in**, for someone whose passkey was made but whose reply was lost.
 - **Add a device** — in Settings, makes a single-use link for *your own* account, valid for 15 minutes. Opening it on the new device registers a passkey there.
-- **Lost every device** — the admin makes a device link for that user, in Settings › People. Their own row has none: that is **Add a device**. An admin who has lost every device gets one from the server itself (§7.6).
+- **Lost every device** — the admin makes a device link for that user, in Settings › People and backups. Their own row has none: that is **Add a device**. An admin who has lost every device gets one from the server itself (§7.6).
 - **A device that already has a passkey** for the account can't make another. If someone turns out to be signed in, the page says so. If not, it offers signing in.
 - **Remove a member** / **Leave a wallet**. Removing someone also expires every unused invite to that wallet, whoever made it, in the same transaction. The confirmation says so. Leaving doesn't. The last owner can't leave, so isn't offered it: they must delete the wallet or promote someone first.
 - **Invites not used yet** are listed for the wallet's owners, who can revoke them. An invite speaks for the owner who made it. Once they leave, are removed, or are made a plain member, it stops working.
 
 ### 3.8 Settings
 
+One short page: your name, your wallets, this phone's theme, and **Sign out**. The rest is a step in, on pages of its own:
+
+- **A wallet** (`/settings/wallets/$id`) — who is in it, inviting someone, its name, and leaving or deleting it.
+- **Devices** (`/settings/devices`) — your passkeys, adding a device, and signing the others out.
+- **People and backups** (`/settings/server`) — for the admin only.
+
 - **Sign out** deletes this phone's copy at once, whatever the network does. If the server hasn't confirmed it, the signed-out pages say it will finish when the phone can reach Tally (§7.1). If the phone's storage won't delete the copy, a notice says to clear the site's data.
 - **Signing out with changes not yet sent** asks first, saying how many will be lost, other tabs' included. Every Sign out button does this.
 - **Your only passkey can't be removed**: that would lock you out. Removing any other also signs out all your other devices.
 - **Sign out my other devices** ends every session of yours but this one. A device that still has its passkey can sign in again.
 - **The confirmations say what these can't do.** A device keeps the copy it already has, and so does someone removed from a wallet.
-- **Deleting a wallet** takes its cards from everyone in it, after a confirmation. The message has an **Undo** button for 8 seconds. After deleting or leaving one, keyboard focus goes to the first line of Wallets.
-- **Deleted wallets**, at the end of Wallets, lists the ones you can restore (§7.2). With none, offline or signed out, it isn't there.
+- **Deleting a wallet** takes its cards from everyone in it, after a confirmation. The message has an **Undo** button for 8 seconds. Deleting or leaving one goes back to Settings.
+- **Deleted wallets**, under your wallets in Settings, lists the ones you can restore (§7.2). With none, offline or signed out, it isn't there.
   - A restored wallet has the same members, roles and cards. Cards deleted before it stay deleted, and its old invites stay dead.
-- **Backups**, after People and for the admin only, shows the day the `backup` command last finished (§7.6), and how many photos were missing from that backup. It says that Tally can't tell whether the file was kept, and never that a backup is late. With none recorded, it says which backups don't show.
+- **Backups**, after People, shows the day the `backup` command last finished (§7.6), and how many photos were missing from that backup. It says that Tally can't tell whether the file was kept, and never that a backup is late. With none recorded, it says which backups don't show.
 - **A new link** is shown once, because the server keeps only its hash.
 
 ## 4. Data model
@@ -311,7 +317,28 @@ API routes carry what server functions can't: `POST /api/cards/:id/photos` (mult
 
 Only `/setup`, `/invite/$token`, `/link/$token` and `/signin` can be opened signed out. A signed-out visitor with no local copy is sent to `/signin` from any other page. One with a local copy sees it read-only, except while a sign-out is owed (§7.1).
 
-**UI rules.** Check what `@sixthshift/design-system` exports before building anything. Phone-first: one column, thumb-reachable primary actions, 44px minimum tap targets. `warning` means expiring within 30 days, `danger` means expired or negative, and a neutral muted style means empty or archived.
+**UI rules.** Check what `@sixthshift/design-system` exports before building anything. 44px minimum tap targets. `warning` means expiring within 30 days, and `danger` means expired or negative.
+
+**What it looks like.** A wallet of cards, in the brand's plum and its cool greys.
+
+- **A card looks like a card** wherever it appears, in a tone its shop always has (`src/components/card/tone.ts`, `src/styles/cards.css`). It keeps that tone in dark mode. One that is used up, expired or archived has lost its colour.
+- **The barcode, number and PIN sit on white** in both themes, for the scanner.
+- **One solid plum button to a page**: the thing you most likely came to do. What you do second is tinted.
+- **On a phone, the tabs are only on Cards, Activity and Settings.** A page a step in has **Back**, and gives their room to its own work.
+
+**Every size of screen gets a layout made for it**, from the same components.
+
+| | Phone | Wide window, from 64rem |
+|---|---|---|
+| Getting around | Tabs under the thumb, on the three main pages | A sidebar, on every page |
+| Home and Archive | Cards stacked, as in a wallet | Cards laid out in two or three columns (two from 48rem) |
+| A card's page | One column, with its main button pinned under the thumb | Paying on the left, history and the rest on the right |
+| Add and Edit card | The card above its form | The card beside its form, staying in view |
+| Activity, Settings | One column | Two |
+| Sheets and questions | Rise from the bottom | In the middle |
+| Signed-out pages | The cards above the step | Side by side |
+
+The register is still a phone's job, so nothing about paying may get slower there for the sake of a larger screen.
 
 **Reading and moving around.**
 
@@ -320,7 +347,7 @@ Only `/setup`, `/invite/$token`, `/link/$token` and `/signin` can be opened sign
 - Small text has at least 4.5:1 contrast in both themes.
 - With text at up to 200% on a 390px-wide phone, no words on Home, a card's page, Add card, Edit card or Settings, or in the sheets and questions they open, are cut off, run off the side or overlap. What doesn't fit wraps, and choices in a row become a column.
   - A balance, and the amount being typed, stay whole on one line. They shrink only if they would run past it.
-  - On Home the balance goes under the name, and **Add card** never covers it.
+  - On Home the balance goes under the name, and no card covers another's words.
   - The exceptions: a field scrolls what is typed in it, and the top bar keeps two lines of a shop's name. A longer name is given whole below.
 
 ## 11. Out of scope for v1

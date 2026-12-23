@@ -201,7 +201,7 @@ test.describe("a toast showing when the barcode opens", () => {
     await page.getByRole("button", { name: "Log spend" }).first().click();
     await page.getByRole("button", { name: "5", exact: true }).click();
     await page.getByRole("button", { name: "Save" }).click();
-    const warning = page.getByText("Not saved on this phone yet.");
+    const warning = page.getByText("Not saved on this device yet.");
     await expect(warning).toBeVisible();
 
     await showBarcode(page);
@@ -403,6 +403,6 @@ test.describe("an edit whose reply is lost", () => {
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page).toHaveURL(`/cards/${id}`);
     expect(await page.evaluate(async () => (await window.__tally.serverSnapshot()).cards[0]!.label)).toBe("Theirs");
-    await expect(page.locator("main")).toContainText("Theirs");
+    await expect(page.getByText("Theirs", { exact: true })).toBeVisible();
   });
 });

@@ -2,7 +2,7 @@
 // what each page is called and where focus lands, Enter saving an amount once,
 // and nothing cut off or overlapping at one and a half times and twice the text size.
 import type { Locator, Page } from "@playwright/test";
-import { BASE, expect, signUp, test } from "./fixtures";
+import { BASE, expect, newWallet, signUp, test } from "./fixtures";
 
 const NUMBER = "6280001234567890123";
 
@@ -57,7 +57,7 @@ test("each page has its own title, and a move to it puts focus on its heading", 
   // Deleting closes a dialog that handles its own focus, then leaves the page.
   await page.goto(`/cards/${id}`, { waitUntil: "networkidle" });
   await expect(page).toHaveTitle("Zoo · Tally");
-  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("button", { name: "Delete card" }).click();
   await page.getByRole("button", { name: "Delete Zoo" }).click();
   await arrivedAt(page, "Tally", "Tally");
 });
@@ -224,10 +224,7 @@ async function expectAllReadable(page: Page, what: string) {
 /** Cards that are hard to fit: long names, long amounts, every badge, and two wallets so that each row names its own. */
 async function hardCards(page: Page, walletId: string) {
   const second = "Holiday savings with Nanna";
-  await page.goto("/settings", { waitUntil: "networkidle" });
-  await page.getByLabel("New wallet").fill(second);
-  await page.getByRole("button", { name: "Create" }).click();
-  await expect(page.getByRole("article", { name: second })).toBeVisible();
+  await newWallet(page, second);
   const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
   const secondId = await page.evaluate(async (first) => (await window.__tally.serverSnapshot()).wallets.find(({ id }) => id !== first)!.id, walletId);
   const make = (card: Parameters<typeof window.__tally.createCard>[0]) => page.evaluate((input) => window.__tally.createCard(input), card);
@@ -254,7 +251,7 @@ async function hardCards(page: Page, walletId: string) {
   return dan.id;
 }
 
-const CARD_ROWS = "ul[aria-label='Cards'] li a";
+const CARD_ROWS = "main section ul li a";
 
 for (const percent of [150, 200]) {
   test(`with text at ${percent}%, Home gives every card its whole name, balance and labels`, async ({ page }) => {
@@ -265,8 +262,7 @@ for (const percent of [150, 200]) {
     for (const width of [390, 320]) {
       await page.setViewportSize({ width, height: 844 });
       await expectAllReadable(page, `Home at ${width}px`);
-      // An amount on two lines, or under the button, reads as another amount.
-      const fab = (await page.getByRole("link", { name: "Add card" }).boundingBox())!;
+      // An amount on two lines, or under the next card, reads as another amount.
       for (const [name, amount] of [
         ["Dan Murphy's", "$50.00"],
         ["The Good Guys", "$12,345.67"],
@@ -278,10 +274,11 @@ for (const percent of [150, 200]) {
           .evaluate((el) => {
             const range = document.createRange();
             range.selectNodeContents(el);
-            return { lines: range.getClientRects().length, right: range.getBoundingClientRect().right };
+            const next = el.closest("li")?.nextElementSibling?.getBoundingClientRect().top ?? Number.POSITIVE_INFINITY;
+            return { lines: range.getClientRects().length, clear: range.getBoundingClientRect().bottom <= next };
           });
         expect(box.lines, amount).toBe(1);
-        expect(box.right, `${amount} is clear of Add card at ${width}px`).toBeLessThanOrEqual(fab.x);
+        expect(box.clear, `${amount} is clear of the next card at ${width}px`).toBe(true);
       }
     }
     await page.setViewportSize({ width: 390, height: 844 });
@@ -300,8 +297,8 @@ for (const percent of [150, 200]) {
       ["Log spend", "Log spend"],
       ["Top up", "Top up"],
       ["Check balance", "Check balance"],
-      ["Delete", "Delete Dan Murphy's (Birthday from Mum)?"],
-      ["Move", "Move Dan Murphy's"],
+      ["Delete card", "Delete Dan Murphy's (Birthday from Mum)?"],
+      ["Move to another wallet", "Move Dan Murphy's"],
       ["Undo starting balance of $50.00", "Undo the starting balance?"],
     ] as const) {
       await page.getByRole("button", { name: opener, exact: true }).click();
@@ -317,6 +314,7 @@ for (const percent of [150, 200]) {
     const id = await hardCards(page, walletId);
     await page.goto("/cards/new", { waitUntil: "networkidle" });
     await enlarge(page, percent);
+    await page.getByLabel(/^Card number/).fill(NUMBER);
     await page.getByRole("radio", { name: "None" }).click();
     await page.getByRole("radio", { name: "Not sure" }).click();
     await expect(page.getByRole("radio", { name: "Not sure" })).toHaveAttribute("aria-checked", "true");
@@ -325,20 +323,35 @@ for (const percent of [150, 200]) {
     await enlarge(page, percent);
     await expectAllReadable(page, "Edit card");
 
+    await page.goto("/activity", { waitUntil: "networkidle" });
+    await enlarge(page, percent);
+    await expectAllReadable(page, "Activity");
+
     await page.goto("/settings", { waitUntil: "networkidle" });
     await enlarge(page, percent);
-    await page.getByRole("button", { name: "Invite someone" }).first().click();
-    await expect(page.getByRole("button", { name: "Revoke" })).toBeVisible();
     await expectAllReadable(page, "Settings");
     await page.getByRole("radio", { name: "Dark" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    for (const question of ["Sign out my other devices", "Delete wallet"]) {
-      await page.getByRole("button", { name: question }).last().click();
+    for (const [link, question] of [
+      [/^Devices/, "Sign out my other devices"],
+      [/^Home/, "Delete wallet"],
+    ] as const) {
+      await page.goto("/settings", { waitUntil: "networkidle" });
+      await page.getByRole("link", { name: link }).click();
+      await enlarge(page, percent);
+      if (question === "Delete wallet") {
+        await page.getByRole("button", { name: "Invite someone" }).click();
+        await expect(page.getByRole("button", { name: "Revoke" })).toBeVisible();
+      }
+      await expectAllReadable(page, `behind Settings, before ${question}`);
+      await page.getByRole("button", { name: question }).click();
       await expect(page.getByRole("dialog")).toBeVisible();
       await expectAllReadable(page, question);
       await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog")).toHaveCount(0);
     }
+    await page.goto("/settings", { waitUntil: "networkidle" });
+    await enlarge(page, percent);
     await page.getByRole("button", { name: /^Rename your name/ }).click();
     await expectAllReadable(page, "Settings, renaming");
   });
@@ -367,6 +380,7 @@ test("with ordinary text, a phone keeps names beside balances and choices in one
     await page.goto(`/cards/${id}`, { waitUntil: "networkidle" });
     expect(await tops(page.locator("main").getByRole("button", { name: /^(Top up|Check balance)$/ })), `card at ${width}px`).toBe(1);
     await page.goto("/cards/new", { waitUntil: "networkidle" });
+    await page.getByLabel(/^Card number/).fill(NUMBER);
     expect(await tops(page.getByRole("radiogroup", { name: "Barcode" }).getByRole("radio")), `barcodes at ${width}px`).toBe(1);
     expect(await tops(page.getByRole("radiogroup", { name: "Expiry" }).getByRole("radio")), `expiry at ${width}px`).toBe(1);
     // The wallet choice is a 44px target (spec §10).

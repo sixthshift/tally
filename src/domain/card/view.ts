@@ -45,3 +45,8 @@ export type DeletedCardView = {
   deletedById: string | null;
   deletedByName: string | null;
 };
+
+/** Cards a person can use at the register now: not archived, not expired, not used up. */
+export function isUsable(card: Pick<CardWithBalance, "status">): boolean {
+  return card.status === "active" || card.status === "expiring";
+}

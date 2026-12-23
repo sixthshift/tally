@@ -1,4 +1,4 @@
-// Settings › Wallets › Deleted wallets (docs/spec.md §3.8): what a row says,
+// Deleting a wallet and Settings' Deleted wallets (docs/spec.md §3.8): what a row says,
 // when the section is there at all, and how deleting and restoring come out.
 // Only the server is faked.
 import "fake-indexeddb/auto";
@@ -13,6 +13,8 @@ import { ANN, WALLET_ID } from "../client/fakes";
 
 const mocks = vi.hoisted(() => ({ deleted: [] as DeletedWalletView[], calls: [] as string[], listFails: false, deleteFails: false }));
 
+vi.mock("../../src/routes/settings/wallet/route", () => ({ Route: { useParams: () => ({ id: "" }) } }));
+vi.mock("@tanstack/react-router", async (original) => ({ ...(await original<object>()), useNavigate: () => async () => {} }));
 vi.mock("better-auth/react", () => ({ createAuthClient: () => ({ useSession: () => ({ data: null, isPending: false, error: null }) }) }));
 vi.mock("../../src/server/fns/invites", () => ({ listInvites: async () => [] }));
 vi.mock("../../src/server/fns/wallets", () => ({
@@ -34,7 +36,8 @@ vi.mock("../../src/server/fns/wallets", () => ({
   },
 }));
 
-const { Wallets } = await import("../../src/routes/settings/components/Wallets");
+const { Wallet } = await import("../../src/routes/settings/wallet/page");
+const { DeletedWallets } = await import("../../src/routes/settings/components/DeletedWallets");
 
 const HOME: WalletView = { id: WALLET_ID, name: "Home", role: "owner", members: [{ userId: ANN.id, name: "Ann", role: "owner" }], createdAt: "2026-10-01" };
 const gone = (id: string, name: string, cardCount: number): DeletedWalletView => ({
@@ -43,9 +46,15 @@ const gone = (id: string, name: string, cardCount: number): DeletedWalletView =>
   cardCount,
   deletedAt: new Date(Date.now() - 2 * 3_600_000).toISOString(),
 });
-const page = (wallets: WalletView[], state: { online: boolean; error?: string }) => (
+const restored = vi.fn();
+const list = (state: { online: boolean; error?: string }) => (
   <OverlayProvider>
-    <Wallets wallets={wallets} meId={ANN.id} access={writeAccess({ hasCopy: true, ...state })} />
+    <DeletedWallets canChange={writeAccess({ hasCopy: true, ...state }).canChange} onRestored={restored} />
+  </OverlayProvider>
+);
+const homePage = () => (
+  <OverlayProvider>
+    <Wallet wallet={HOME} meId={ANN.id} access={writeAccess({ hasCopy: true, online: true })} />
   </OverlayProvider>
 );
 const section = () => screen.queryByRole("heading", { name: "Deleted wallets" });
@@ -53,9 +62,9 @@ const section = () => screen.queryByRole("heading", { name: "Deleted wallets" })
 beforeEach(() => Object.assign(mocks, { deleted: [], calls: [], listFails: false, deleteFails: false }));
 afterEach(cleanup);
 
-test("a restore says so, its row goes and focus stays on the page; one that can't happen says why, not about a card", async () => {
+test("a restore says so, its row goes and the page is told to take focus; one that can't happen says why, not about a card", async () => {
   mocks.deleted = [gone("home", "Home", 3), gone("one", "Work", 1), gone("not-yours", "Beach", 0)];
-  render(page([], { online: true }));
+  render(list({ online: true }));
   const user = userEvent.setup();
   const rows = within(await screen.findByRole("list", { name: "Deleted wallets" })).getAllByRole("listitem");
   expect(rows.map((row) => row.textContent)).toEqual([
@@ -72,33 +81,33 @@ test("a restore says so, its row goes and focus stays on the page; one that can'
   await user.click(screen.getByRole("button", { name: "Restore Home" }));
   expect(await screen.findByText("Home restored")).toBeTruthy();
   await waitFor(() => expect(screen.queryByRole("button", { name: "Restore Home" })).toBeNull());
-  await waitFor(() => expect(document.activeElement?.textContent).toMatch(/^Everyone in a wallet sees all its cards/));
+  await waitFor(() => expect(restored).toHaveBeenCalled());
 });
 
 test("with none, offline or signed out, the section isn't there and nothing is asked when it can't be", async () => {
-  const { rerender } = render(page([], { online: true }));
+  const { rerender } = render(list({ online: true }));
   await waitFor(() => expect(mocks.calls).toEqual(["list"]));
   expect(section()).toBeNull();
   mocks.deleted = [gone("home", "Home", 3)];
-  rerender(page([], { online: false }));
+  rerender(list({ online: false }));
   expect(section()).toBeNull();
-  rerender(page([], { online: true, error: "signed-out" }));
+  rerender(list({ online: true, error: "signed-out" }));
   expect(section()).toBeNull();
   expect(mocks.calls).toEqual(["list"]);
-  rerender(page([], { online: true }));
+  rerender(list({ online: true }));
   expect(await screen.findByRole("button", { name: "Restore Home" })).toBeTruthy();
-  rerender(page([], { online: false }));
+  rerender(list({ online: false }));
   expect(section()).toBeNull();
 });
 
 test("a list that couldn't be fetched says so rather than looking empty", async () => {
   mocks.listFails = true;
-  render(page([], { online: true }));
+  render(list({ online: true }));
   expect(await screen.findByText("Couldn't check for deleted wallets. Can't reach Tally. Check your connection, then try again.")).toBeTruthy();
 });
 
 test("the confirmation says who can restore it; the message after it has an Undo that restores", async () => {
-  render(page([HOME], { online: true }));
+  render(homePage());
   const user = userEvent.setup();
   await user.click(screen.getByRole("button", { name: "Delete wallet" }));
   const dialog = screen.getByRole("dialog");
@@ -112,7 +121,7 @@ test("the confirmation says who can restore it; the message after it has an Undo
 
 test("deleting a wallet another owner has just deleted says it wasn't done", async () => {
   mocks.deleteFails = true;
-  render(page([HOME], { online: true }));
+  render(homePage());
   const user = userEvent.setup();
   await user.click(screen.getByRole("button", { name: "Delete wallet" }));
   await user.click(screen.getByRole("button", { name: "Delete Home" }));

@@ -1,5 +1,4 @@
 import { Button } from "@sixthshift/design-system/button";
-import { FormField } from "@sixthshift/design-system/form-field";
 import { Message } from "@sixthshift/design-system/message";
 import { TextInput } from "@sixthshift/design-system/text-input";
 import { useEffect, useId, useRef, useState } from "react";
@@ -30,9 +29,9 @@ export type SpendSheetProps = {
   problem?: string;
 };
 
-const COPY: Record<SpendSheetKind, { title: string; prompt: string }> = {
-  spend: { title: "Log spend", prompt: "How much did you spend?" },
-  topup: { title: "Top up", prompt: "How much did you add?" },
+const COPY: Record<SpendSheetKind, { title: string; prompt?: string }> = {
+  spend: { title: "Log spend" },
+  topup: { title: "Top up" },
   check: { title: "Check balance", prompt: "What does the retailer say is on the card?" },
 };
 
@@ -103,6 +102,8 @@ function SpendSheetContent({ open, kind, onSave, onCancel, balanceCents, currenc
 
   const cents = savableCents(kind, typed);
   const valid = cents !== null;
+  // What Save would leave, said as it's typed: the quickest way to notice a slipped digit.
+  const after = cents === null || balanceCents === undefined || kind === "check" ? undefined : kind === "spend" ? balanceCents - cents : balanceCents + cents;
   // A spend past the balance is allowed (the app may be wrong), but said out loud (spec §5).
   const overspend = kind === "spend" && cents !== null && balanceCents !== undefined && balanceCents >= 0 && cents > balanceCents ? balanceCents - cents : null;
 
@@ -117,10 +118,10 @@ function SpendSheetContent({ open, kind, onSave, onCancel, balanceCents, currenc
     kind === "spend" && balanceCents !== undefined && balanceCents > 0 ? (
       <Button
         type="button"
-        variant="outline"
-        intent="neutral"
+        variant="soft"
+        intent="brand"
         size="lg"
-        className="h-11 px-5"
+        className="h-11 rounded-full px-5"
         disabled={busy}
         onClick={(event) => {
           // Drawn before focus moves, so a screen reader arriving at the amount reads the new one.
@@ -141,11 +142,15 @@ function SpendSheetContent({ open, kind, onSave, onCancel, balanceCents, currenc
       initialFocus={amountRef}
       description={
         <>
-          {copy.prompt}
+          {copy.prompt !== undefined && `${copy.prompt} `}
           {balanceCents !== undefined && (
             <>
-              {" "}
-              Balance <span className="font-mono tabular-nums">{formatCents(balanceCents, currency)}</span>.
+              Balance <span className="tabular-nums">{formatCents(balanceCents, currency)}</span>
+              {after !== undefined && after >= 0 && (
+                <>
+                  , then <span className="font-semibold text-fg-normal tabular-nums">{formatCents(after, currency)}</span>
+                </>
+              )}
             </>
           )}
         </>
@@ -161,7 +166,7 @@ function SpendSheetContent({ open, kind, onSave, onCancel, balanceCents, currenc
             variant="solid"
             intent={valid ? "brand" : "neutral"}
             size="xl"
-            className={FOOTER_BUTTON}
+            className={`${FOOTER_BUTTON} min-w-0 flex-1`}
             disabled={!valid}
             loading={busy}
           >
@@ -181,13 +186,19 @@ function SpendSheetContent({ open, kind, onSave, onCancel, balanceCents, currenc
         <AmountKeypad value={typed} onChange={setTyped} onEnter={save} currency={currency} shortcut={wholeBalance} disabled={busy} amountRef={amountRef} />
         {overspend !== null && (
           <p className="text-center text-fg-warning text-sm">
-            That's more than the balance. Saving leaves it at{" "}
-            <span className="whitespace-nowrap font-mono tabular-nums">{formatCents(overspend, currency)}</span>, so check the balance afterwards.
+            That's more than the balance. Saving leaves it at <span className="whitespace-nowrap tabular-nums">{formatCents(overspend, currency)}</span>, so
+            check the balance afterwards.
           </p>
         )}
-        <FormField label="Note" description="Optional">
-          <TextInput className="h-11 text-base" value={note} disabled={busy} maxLength={200} onChange={(event) => setNote(event.target.value)} />
-        </FormField>
+        <TextInput
+          aria-label="Note"
+          placeholder="Add a note"
+          className="h-12 rounded-xl border-transparent bg-bg-subtle-hovered text-base shadow-none"
+          value={note}
+          disabled={busy}
+          maxLength={200}
+          onChange={(event) => setNote(event.target.value)}
+        />
         {problem !== undefined && (
           <Message intent="danger" size="sm" role="alert">
             {problem}

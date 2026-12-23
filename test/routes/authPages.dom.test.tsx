@@ -161,8 +161,8 @@ test.each(["Create passkey", "Join wallet"])("%s that is never answered gives up
 });
 
 describe("a dead link, for someone signed out", () => {
-  const ASK = "If you've already used it on this phone, sign in. If not, ask for a new link.";
-  const RESTART = "If you've already used it on this phone, sign in. If not, restart Tally and use the newest link in its log.";
+  const ASK = "If you've already used it on this device, sign in. If not, ask for a new link.";
+  const RESTART = "If you've already used it on this device, sign in. If not, restart Tally and use the newest link in its log.";
   test.each([
     ["setup", RESTART],
     ["invite", ASK],
@@ -294,7 +294,7 @@ test.each(["sign-in", "invite"])("%s: a passkey the server doesn't know is expla
   answers["/api/auth/passkey/verify-authentication"] = () => Response.json({ code: "PASSKEY_NOT_FOUND", message: "Reworded" }, { status: 401 });
   await open(page);
   await press("Sign in with a passkey");
-  expect(await alert()).toBe("That passkey doesn't open anything here. If your phone offers another, try that one.");
+  expect(await alert()).toBe("That passkey doesn't open anything here. If your device offers another, try that one.");
   expect(mocks.went).toEqual([]);
 });
 

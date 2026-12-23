@@ -84,3 +84,19 @@ export async function signUp(page: Page, name: string): Promise<Seeded> {
   await expect(page).toHaveURL(`${BASE}/`);
   return seeded;
 }
+
+/** Settings, then the wallet called `name`. */
+export async function openWallet(page: Page, name = "Home"): Promise<void> {
+  await page.goto("/settings", { waitUntil: "networkidle" });
+  await page.getByRole("link", { name: new RegExp(`^${name}`) }).click();
+  await expect(page.getByRole("heading", { level: 1, name, exact: true })).toBeVisible();
+}
+
+/** Make a wallet in Settings, and stay there. */
+export async function newWallet(page: Page, name: string): Promise<void> {
+  await page.goto("/settings", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "New wallet" }).click();
+  await page.getByLabel("New wallet").fill(name);
+  await page.getByRole("button", { name: "Create" }).click();
+  await expect(page.getByRole("link", { name: new RegExp(`^${name}`) })).toBeVisible();
+}

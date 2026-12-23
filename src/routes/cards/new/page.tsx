@@ -14,7 +14,7 @@ import { savePhotos } from "../components/savePhotos";
 
 export function NewCardPage() {
   return (
-    <AppShell title="Add card" back={{ href: "/" }}>
+    <AppShell title="Add card" back={{ href: "/" }} current="cards" wide>
       <LocalGate>
         <NewCard />
       </LocalGate>

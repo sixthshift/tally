@@ -21,7 +21,7 @@ export function formatUntil(iso: string): string {
 export function LinkBox({ label, url, expiresAt, shareTitle }: { label: string; url: string; expiresAt: string; shareTitle: string }) {
   const id = useId();
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-border-brand-subtle bg-bg-brand-subtle/40 p-3">
+    <div className="flex flex-col gap-2 rounded-xl bg-bg-brand-subtle p-4">
       <label htmlFor={id} className="font-medium text-sm">
         {label}
       </label>

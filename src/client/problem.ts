@@ -19,7 +19,7 @@ export function problemText(error: unknown, gone = "That isn't here any more. It
   if (classifyTransportError(error) === "network") return CANT_REACH;
   if (isNotFound(error)) return gone;
   if (error instanceof Error && error.message.startsWith(UNKNOWN_FUNCTION))
-    return "This phone and the server have different versions of Tally. Open Tally again.";
+    return "This device and the server have different versions of Tally. Open Tally again.";
   if (error instanceof Error && error.message) return error.message;
   return "Something went wrong. Try again.";
 }

@@ -6,3 +6,4 @@ export { BARCODES, cardFieldsSchema, cardInputSchema, cardPatchSchema, PHOTO_SID
 export { cardName } from "./name";
 export { groupNumber, numberLast4 } from "./number";
 export type { CardView, CardWithBalance, DeletedCardView } from "./view";
+export { isUsable } from "./view";

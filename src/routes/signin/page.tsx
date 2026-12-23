@@ -33,10 +33,10 @@ export function SignInPage() {
       foot={
         copy.present && !signOutOwed ? (
           <AppLink href="/" className="inline-flex min-h-11 items-center underline underline-offset-2">
-            Look at the cards on this phone without signing in
+            Look at the cards on this device without signing in
           </AppLink>
         ) : (
-          "New here? Ask whoever runs your Tally for an invite link. On a new phone, make a device link in Settings › Devices on one you already use."
+          "New here? Ask whoever runs your Tally for an invite link. On a new device, make a device link in Settings › Devices on one you already use."
         )
       }
     >

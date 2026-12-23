@@ -25,7 +25,7 @@ export function RoutePending({ label = "Loading" }: { label?: string }) {
 export function describeError(error: unknown): { title: string; detail: string } {
   const offline = typeof navigator !== "undefined" && navigator.onLine === false;
   const network = error instanceof TypeError && /fetch|network|load/i.test(error.message);
-  if (offline || network) return { title: "Can't reach Tally", detail: "Check the connection and try again. Cards already on this phone still work." };
+  if (offline || network) return { title: "Can't reach Tally", detail: "Check the connection and try again. Cards already on this device still work." };
   const message = error instanceof Error && error.message ? error.message : "Something went wrong.";
   return { title: "Something went wrong", detail: message };
 }

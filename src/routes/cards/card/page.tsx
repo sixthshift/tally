@@ -11,27 +11,27 @@ import { FullScreenBarcode } from "../../../components/barcode/FullScreenBarcode
 import { showUndoToast } from "../../../components/card/entryToast";
 import { HistoryList } from "../../../components/card/HistoryList";
 import { SpendSheet } from "../../../components/card/SpendSheet";
-import { AppShell, BAR_ICON_SIZE } from "../../../components/shell/AppShell";
+import { cardTone } from "../../../components/card/tone";
+import { AppShell, BAR_ICON } from "../../../components/shell/AppShell";
 import { LocalGate } from "../../../components/shell/LocalGate";
-import { DataCard, Row, Section } from "../../../components/shell/Section";
+import { ActionRow, DataCard, Section } from "../../../components/shell/Section";
+import { useWide } from "../../../components/shell/useWide";
 import { AppLink } from "../../../components/ui/AppLink";
 import { ConfirmModal } from "../../../components/ui/ConfirmModal";
-import { ExternalIcon, PencilIcon } from "../../../components/ui/icons";
+import { ArchiveIcon, BinIcon, CheckBalanceIcon, ExternalIcon, MoveIcon, PencilIcon, PlusIcon, ReceiptIcon } from "../../../components/ui/icons";
 import { WRAP_XL } from "../../../components/ui/narrow";
 import type { CardWithBalance } from "../../../domain/card";
 import { balanceOf } from "../../../domain/ledger";
 import { formatCents } from "../../../lib/money";
 import { MissingCard } from "../components/MissingCard";
 import { restoreDeleted } from "../components/restore";
-import { CardFace } from "./components/CardFace";
+import { CardHero, PayPanel } from "./components/CardFace";
 import { DeleteCardModal, MoveCardModal } from "./components/ManageModals";
 import { PinRow } from "./components/PinRow";
 import { useBalanceCheckReturn } from "./components/useBalanceCheckReturn";
 import { useEntrySheet } from "./components/useEntrySheet";
 import { useHistoryUndo } from "./components/useHistoryUndo";
 import { Route } from "./route";
-
-const ICON_LINK = `${BAR_ICON_SIZE} flex items-center justify-center rounded-md text-fg-normal transition-colors hover:bg-bg-subtle-hovered focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring`;
 
 export function CardPage() {
   const { id } = Route.useParams();
@@ -41,8 +41,9 @@ export function CardPage() {
 
 function CardScreen({ id }: { id: string }) {
   const card = useCard(id);
-  const { status } = useSnapshot();
+  const { status, wallets } = useSnapshot();
   const access = useWriteAccess();
+  const wide = useWide();
   const pin = usePinReveal(id);
   const [fullScreen, setFullScreen] = useState(false);
   // Paying is over, or the phone is going away: the PIN goes with the barcode.
@@ -83,7 +84,7 @@ function CardScreen({ id }: { id: string }) {
       back={{ href: card !== undefined && card.status !== "active" && card.status !== "expiring" ? "/archive" : "/" }}
       actions={
         card === undefined ? undefined : access.canChange ? (
-          <AppLink href={`/cards/${card.id}/edit`} aria-label="Edit card" className={ICON_LINK}>
+          <AppLink href={`/cards/${card.id}/edit`} aria-label="Edit card" className={BAR_ICON}>
             <PencilIcon size={20} />
           </AppLink>
         ) : (
@@ -96,7 +97,7 @@ function CardScreen({ id }: { id: string }) {
             aria-disabled="true"
             aria-describedby={editReasonId}
             onClick={() => toast({ title: "Can't edit this card now", children: access.changeReason })}
-            className={cn(ICON_LINK, "cursor-not-allowed text-fg-subtle opacity-50 hover:bg-transparent")}
+            className={cn(BAR_ICON, "cursor-not-allowed opacity-50 hover:bg-transparent")}
           >
             <PencilIcon size={20} />
             <span id={editReasonId} className="sr-only">
@@ -105,13 +106,32 @@ function CardScreen({ id }: { id: string }) {
           </button>
         )
       }
-      actionBar={card === undefined ? undefined : primaryAction}
+      tone={card && cardTone(card.merchant, card.status)}
+      hero={
+        card && (
+          <CardHero
+            card={card}
+            walletName={wallets.length > 1 ? wallets.find((wallet) => wallet.id === card.walletId)?.name : undefined}
+            canChange={access.canChange}
+          />
+        )
+      }
+      current="cards"
+      wide
+      actionBar={card === undefined || wide ? undefined : primaryAction}
     >
       <LocalGate>
         {card === undefined ? (
           <MissingCard />
         ) : (
-          <CardBody card={card} onEntry={sheet.open} primary={primary} onExpand={() => setFullScreen(true)} pinRow={pinRow} />
+          <CardBody
+            card={card}
+            onEntry={sheet.open}
+            primary={primary}
+            onExpand={() => setFullScreen(true)}
+            pinRow={pinRow}
+            primaryAction={wide ? primaryAction : undefined}
+          />
         )}
       </LocalGate>
       {card !== undefined && card.number !== null && card.barcode !== "none" && (
@@ -123,8 +143,9 @@ function CardScreen({ id }: { id: string }) {
           merchant={card.merchant}
           balanceCents={card.balanceCents}
           currency={card.currency}
+          status={card.status}
         >
-          {pinRow !== undefined && <div className="rounded-lg border border-border-normal landscape:min-w-76">{pinRow}</div>}
+          {pinRow !== undefined && <div className="rounded-xl border border-border-subtle landscape:min-w-76">{pinRow}</div>}
           {primaryAction}
         </FullScreenBarcode>
       )}
@@ -147,7 +168,7 @@ function CardScreen({ id }: { id: string }) {
 /** What undoing a balance check leaves (spec §3.4), from the rows as they are now: a sync can change the answer while it's on screen. */
 function UndoneCheckResult({ card, rows, undoing }: { card: CardWithBalance; rows: readonly HistoryRow[]; undoing: string }) {
   const left = rows.filter((row) => row.id !== undoing);
-  const amount = <span className="whitespace-nowrap font-mono tabular-nums">{formatCents(balanceOf(left), card.currency)}</span>;
+  const amount = <span className="whitespace-nowrap tabular-nums">{formatCents(balanceOf(left), card.currency)}</span>;
   if (left.some((row) => row.kind === "check" && !row.voided)) return <p>The balance will be {amount}.</p>;
   // Expired, or archived by hand: a new check wouldn't bring it back.
   const staysArchived = card.status === "expired" || card.status === "archived";
@@ -159,18 +180,27 @@ function UndoneCheckResult({ card, rows, undoing }: { card: CardWithBalance; row
   );
 }
 
+const SECONDARY = {
+  spend: { words: "Log spend", Icon: ReceiptIcon },
+  topup: { words: "Top up", Icon: PlusIcon },
+  check: { words: "Check balance", Icon: CheckBalanceIcon },
+} as const;
+
 function CardBody({
   card,
   onEntry,
   primary,
   onExpand,
   pinRow,
+  primaryAction,
 }: {
   card: CardWithBalance;
   onEntry: (kind: "spend" | "topup" | "check") => void;
   primary: "spend" | "check";
   onExpand: () => void;
   pinRow: ReactNode;
+  /** Drawn here on a wide window. On a phone it is the bar under the thumb. */
+  primaryAction: ReactNode;
 }) {
   const { me, wallets, entriesFor, audits } = useSnapshot();
   const access = useWriteAccess();
@@ -184,12 +214,10 @@ function CardBody({
     canLog: access.canLog,
     onReturn: () => onEntry("check"),
   });
-  const wallet = wallets.find((w) => w.id === card.walletId);
   const rows = entriesFor(card.id);
   const cardAudits = useMemo(() => audits.filter((audit) => audit.cardId === card.id), [audits, card.id]);
   const archived = card.archivedAt !== null;
   const secondary = primary === "check" ? (["spend", "topup"] as const) : (["topup", "check"] as const);
-  const SECONDARY_WORDS = { spend: "Log spend", topup: "Top up", check: "Check balance" } as const;
 
   const toggleArchive = async () => {
     setArchiving(true);
@@ -204,132 +232,107 @@ function CardBody({
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <CardFace
-        card={card}
-        walletName={wallets.length > 1 ? wallet?.name : undefined}
-        onExpand={onExpand}
-        online={access.online}
-        canChange={access.canChange}
-        pinRow={pinRow}
-      />
+    // Two columns where there is room: paying, then what has happened and the rest.
+    <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[26rem_minmax(0,1fr)] lg:items-start lg:gap-12">
+      <div className="flex flex-col gap-6 lg:gap-4">
+        <PayPanel card={card} onExpand={onExpand} online={access.online} pinRow={pinRow} />
+        {primaryAction}
 
-      <div className="flex flex-col gap-2">
-        <div className="grid grid-cols-2 gap-2 @max-narrow:grid-cols-1">
-          {secondary.map((kind) => (
-            <Button
-              key={kind}
-              type="button"
-              variant="outline"
-              intent="neutral"
-              size="xl"
-              className={`${WRAP_XL} px-2`}
-              disabled={!access.canLog}
-              onClick={() => onEntry(kind)}
-            >
-              {SECONDARY_WORDS[kind]}
-            </Button>
-          ))}
-        </div>
-        {card.balanceUrl !== null && (
-          <a
-            href={card.balanceUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={leaveForBalanceCheck}
-            className="flex min-h-11 items-center justify-center gap-1.5 rounded-md font-medium text-fg-brand text-sm underline-offset-2 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
-          >
-            Check the balance on {card.merchant}'s site
-            <ExternalIcon size={16} />
-            <span className="sr-only">(opens in a new tab{card.number !== null ? ", and copies the card number to paste there" : ""})</span>
-          </a>
-        )}
-      </div>
-
-      {(card.notes !== null || wallets.length > 1) && (
-        <DataCard>
-          {wallets.length > 1 && wallet !== undefined && (
-            <Row
-              label="Wallet"
-              description={`Shared with ${wallet.members.length === 1 ? "nobody else" : `${wallet.members.length - 1} ${wallet.members.length === 2 ? "person" : "people"}`}`}
-            >
-              {wallet.name}
-            </Row>
-          )}
-          {card.notes !== null && (
-            <div className="flex flex-col gap-0.5 px-4 py-3">
-              <span className="font-medium">Notes</span>
-              <p className="whitespace-pre-line break-words text-fg-normal">{card.notes}</p>
-            </div>
-          )}
-        </DataCard>
-      )}
-
-      {card.photos.length > 0 && (
-        <Section title="Photos">
-          {access.online && !access.signedOut ? (
-            <div className="grid grid-cols-2 gap-3">
-              {card.photos.map((photo) => (
-                <a
-                  key={photo.id}
-                  href={photoUrl(photo.id)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block overflow-hidden rounded-lg border border-border-subtle focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+        <div className="flex flex-col gap-1">
+          <div className="grid grid-cols-2 gap-2.5 @max-narrow:grid-cols-1">
+            {secondary.map((kind) => {
+              const { words, Icon } = SECONDARY[kind];
+              return (
+                <Button
+                  key={kind}
+                  type="button"
+                  variant="soft"
+                  intent="brand"
+                  size="xl"
+                  className={`${WRAP_XL} rounded-xl px-2 [&_svg]:size-5`}
+                  disabled={!access.canLog}
+                  onClick={() => onEntry(kind)}
                 >
-                  <img
-                    src={photoUrl(photo.id)}
-                    alt={`${photo.side === "front" ? "Front" : "Back"} of the card`}
-                    className="aspect-[1.586] w-full object-cover"
-                  />
-                </a>
-              ))}
-            </div>
-          ) : (
-            <p className="px-1 text-fg-subtle text-sm">Photos need {access.signedOut ? "you signed in" : "a connection"}.</p>
-          )}
-        </Section>
-      )}
-
-      <Section title="History">
-        <DataCard className="px-4">
-          <HistoryList rows={rows} audits={cardAudits} meId={me?.id} currency={card.currency} onUndo={historyUndo.request} undoDisabled={!access.canLog} />
-        </DataCard>
-      </Section>
-
-      <Section title="Manage">
-        <DataCard>
-          {wallets.length > 1 && (
-            <Row label="Move to another wallet" description={access.changeReason}>
-              <Button type="button" variant="outline" intent="neutral" size="lg" className="h-11" disabled={!access.canChange} onClick={() => setModal("move")}>
-                Move
-              </Button>
-            </Row>
-          )}
-          <Row
-            label={archived ? "Unarchive" : "Archive"}
-            description={access.changeReason ?? (archived ? "Put it back with your cards." : "Keep it, out of the way.")}
-          >
-            <Button
-              type="button"
-              variant="outline"
-              intent="neutral"
-              size="lg"
-              className="h-11"
-              disabled={!access.canChange || archiving}
-              loading={archiving}
-              onClick={() => void toggleArchive()}
+                  <Icon />
+                  {words}
+                </Button>
+              );
+            })}
+          </div>
+          {card.balanceUrl !== null && (
+            <a
+              href={card.balanceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={leaveForBalanceCheck}
+              className="flex min-h-11 items-center justify-center gap-1.5 rounded-md font-medium text-fg-brand text-sm underline-offset-2 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
-              {archived ? "Unarchive" : "Archive"}
-            </Button>
-          </Row>
-          <Row label="Delete card" description={access.changeReason ?? "Asks first."}>
-            <Button type="button" variant="outline" intent="neutral" size="lg" className="h-11" disabled={!access.canChange} onClick={() => setModal("delete")}>
-              Delete
-            </Button>
-          </Row>
-        </DataCard>
-      </Section>
+              Check the balance on {card.merchant}'s site
+              <ExternalIcon size={16} />
+              <span className="sr-only">(opens in a new tab{card.number !== null ? ", and copies the card number to paste there" : ""})</span>
+            </a>
+          )}
+        </div>
+      </div>
+      {/* Clear of the card's colour, which the panel beside it rises over. */}
+      <div className="flex flex-col gap-6 lg:pt-18">
+        {card.notes !== null && (
+          <Section title="Notes">
+            <DataCard className="px-4 py-3">
+              <p className="whitespace-pre-line break-words">{card.notes}</p>
+            </DataCard>
+          </Section>
+        )}
+
+        {card.photos.length > 0 && (
+          <Section title="Photos">
+            {access.online && !access.signedOut ? (
+              <div className="grid grid-cols-2 gap-3">
+                {card.photos.map((photo) => (
+                  <a
+                    key={photo.id}
+                    href={photoUrl(photo.id)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block overflow-hidden rounded-xl border border-border-subtle focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+                  >
+                    <img
+                      src={photoUrl(photo.id)}
+                      alt={`${photo.side === "front" ? "Front" : "Back"} of the card`}
+                      className="aspect-[1.586] w-full object-cover"
+                    />
+                  </a>
+                ))}
+              </div>
+            ) : (
+              <p className="px-1 text-fg-subtle text-sm">Photos need {access.signedOut ? "you signed in" : "a connection"}.</p>
+            )}
+          </Section>
+        )}
+
+        <Section title="History">
+          <DataCard className="px-4">
+            <HistoryList rows={rows} audits={cardAudits} meId={me?.id} currency={card.currency} onUndo={historyUndo.request} undoDisabled={!access.canLog} />
+          </DataCard>
+        </Section>
+
+        <Section title="Manage">
+          {access.changeReason !== undefined && <p className="px-1 text-fg-subtle text-sm">{access.changeReason}</p>}
+          <DataCard>
+            {wallets.length > 1 && (
+              <ActionRow icon={<MoveIcon size={20} />} label="Move to another wallet" disabled={!access.canChange} onClick={() => setModal("move")} />
+            )}
+            <ActionRow
+              icon={<ArchiveIcon size={20} />}
+              label={archived ? "Unarchive" : "Archive"}
+              disabled={!access.canChange}
+              busy={archiving}
+              onClick={() => void toggleArchive()}
+            />
+            <ActionRow icon={<BinIcon size={20} />} label="Delete card" disabled={!access.canChange} onClick={() => setModal("delete")} />
+          </DataCard>
+        </Section>
+      </div>
 
       {modal === "delete" && (
         <DeleteCardModal

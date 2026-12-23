@@ -109,7 +109,6 @@ test("one reveal shows the PIN in both places; Hide and closing the barcode clea
   show();
   const user = userEvent.setup();
   await opener();
-  expect(screen.getByText(/Needs a connection/)).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "Reveal PIN" }));
   await waitFor(() => expect(pins()).toBe(1));
   await user.click(await opener());

@@ -108,7 +108,7 @@ function DeletedCards() {
               </div>
               <Button
                 type="button"
-                variant="outline"
+                variant="soft"
                 intent="neutral"
                 size="lg"
                 className="h-11 shrink-0"

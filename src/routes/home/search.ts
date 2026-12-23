@@ -1,6 +1,6 @@
 // Home's search (docs/spec.md §3.5): by merchant and label, and by the end of
 // the card number, for "the Myer card ending 7890". Pure.
-import { type CardWithBalance, expiryOf } from "../../domain/card";
+import { type CardWithBalance, expiryOf, isUsable } from "../../domain/card";
 
 /** Lower-case, accents folded, so "cafe" finds "Café". */
 function fold(text: string): string {
@@ -17,11 +17,6 @@ export function matchesCard(card: Pick<CardWithBalance, "merchant" | "label" | "
   const text = fold(`${card.merchant} ${card.label ?? ""}`);
   const number = card.number?.replace(/\s+/g, "") ?? "";
   return words.every((word) => text.includes(word) || (/^\d{3,}$/.test(word) && number.includes(word)));
-}
-
-/** Cards a person can use at the register now: not archived, not expired, not used up. */
-export function isUsable(card: Pick<CardWithBalance, "status">): boolean {
-  return card.status === "active" || card.status === "expiring";
 }
 
 /** Usable cards with no date that nobody has said never expire. */

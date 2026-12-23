@@ -56,7 +56,7 @@ test.describe("lie-fi", () => {
 
       // The session check hangs too: after 5 s sync stops waiting for it, its own
       // calls give up after 15 s, and the line turns to the danger colour.
-      await page.getByRole("link", { name: "Cards", exact: true }).click();
+      await page.getByRole("link", { name: "Back" }).click();
       const line = page.getByRole("status").filter({ hasText: "Can't reach Tally" });
       await expect(line).toHaveText("Can't reach Tally · 1 waiting to send", { timeout: 30_000 });
       await expect(line).toHaveClass(/text-fg-danger/);

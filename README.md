@@ -4,7 +4,7 @@ A gift-card manager for a household, running on your own server. It keeps every 
 
 It is built for the register. From unlocking your phone to a logged spend should take under ten seconds, with no signal.
 
-- **Every card in one place.** Merchant, number, PIN, expiry, a barcode drawn from the number, and photos of the front and back.
+- **Every card in one place.** Shop, number, PIN, expiry, a barcode drawn from the number, and photos of the front and back.
 - **Balances that stay honest.** Log each spend as you make it. When the retailer says something different, record what they said, and Tally goes from there.
 - **Works offline.** Your phone keeps its own copy, so the barcode shows and spends log in a shop with no signal. They send when you're back online.
 - **Shared wallets.** Put cards in a wallet such as "Household", and everyone in it sees them all. The activity page shows who used which card.

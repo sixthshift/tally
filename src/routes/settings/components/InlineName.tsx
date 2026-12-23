@@ -13,6 +13,7 @@ export function InlineName({
   label,
   value,
   heading = false,
+  icon,
   onSave,
   disabled,
   description,
@@ -21,8 +22,10 @@ export function InlineName({
   /** Names the field and the Rename button for assistive tech: "Your name", "Passkey name". */
   label: string;
   value: string;
-  /** Show the name as an `h3`, over the rest of its card. */
+  /** Show the name as an `h2`, heading the page. */
   heading?: boolean;
+  /** Drawn before the name, such as an `Avatar`. */
+  icon?: ReactNode;
   /** Leave out for someone who may see the name but not change it. */
   onSave?: (next: string) => Promise<void>;
   disabled?: boolean;
@@ -39,14 +42,15 @@ export function InlineName({
   if (!editing || onSave === undefined) {
     return (
       <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
-        <div className="flex min-w-0 flex-1 basis-40 flex-col gap-0.5">
-          {heading ? <h3 className="break-words font-semibold text-lg">{value}</h3> : <span className="break-words font-medium">{value}</span>}
+        {icon}
+        <div className="flex min-w-0 flex-1 basis-24 flex-col gap-0.5">
+          {heading ? <h2 className="break-words font-bold text-xl tracking-tight">{value}</h2> : <span className="break-words font-medium">{value}</span>}
           {description !== undefined && <span className="text-fg-subtle text-sm">{description}</span>}
         </div>
         {onSave !== undefined && (
           <Button
             type="button"
-            variant="outline"
+            variant="soft"
             intent="neutral"
             size="lg"
             className={WRAP_LG}

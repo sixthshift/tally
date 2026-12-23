@@ -6,7 +6,7 @@
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { type BrowserContext, devices, type Page } from "@playwright/test";
-import { addAuthenticator, BASE, expect, signUp, test } from "./fixtures";
+import { addAuthenticator, BASE, expect, openWallet, signUp, test } from "./fixtures";
 import { DATA_DIR, SETUP_TOKEN } from "./playwright.config";
 
 /** `YYYY-MM-DD`, `days` from today on this machine's calendar. */
@@ -31,7 +31,7 @@ type NewCard = { merchant: string; balance: string; number?: string; pin?: strin
 /** Add a card through the Add card screen, landing on its page. */
 async function addCard(page: Page, card: NewCard): Promise<void> {
   await page.goto("/cards/new", { waitUntil: "networkidle" });
-  await page.getByLabel(/^Merchant/).fill(card.merchant);
+  await page.getByLabel(/^Shop/).fill(card.merchant);
   await page.getByRole("textbox", { name: /^Balance/ }).fill(card.balance);
   if (card.number) await page.getByRole("textbox", { name: /^Card number/ }).fill(card.number);
   if (card.pin) await page.getByLabel("PIN", { exact: true }).fill(card.pin);
@@ -123,8 +123,8 @@ test("sign out and back in with the same passkey, then invite a second person", 
   await expect(page.getByText("You're signed in as Ann.")).toBeVisible();
 
   // Ann owns Home, and makes an invite.
-  await open("/settings");
-  const home = page.getByRole("article", { name: "Home" });
+  await openWallet(page);
+  const home = page.getByRole("main");
   await expect(home.getByRole("list", { name: "Members of Home" }).getByRole("listitem")).toHaveCount(1);
   await expect(home.getByRole("listitem").first()).toContainText("Ann (you)Owner");
   await home.getByRole("button", { name: "Invite someone" }).click();
@@ -166,7 +166,7 @@ test("sign out and back in with the same passkey, then invite a second person", 
     await bob.page.getByLabel("Your name").fill("Bob");
     await bob.page.getByRole("button", { name: "Create passkey" }).click();
     await expect(bob.page).toHaveURL("/");
-    await bob.page.goto("/settings", { waitUntil: "networkidle" });
+    await openWallet(bob.page);
     const shared = bob.page.getByRole("list", { name: "Members of Home" }).getByRole("listitem");
     await expect(shared.filter({ hasText: "Ann" })).toContainText("Owner");
     await expect(shared.filter({ hasText: "Bob (you)" })).toContainText("Member");
@@ -244,7 +244,7 @@ test.describe("offline", () => {
     // Reloaded with no signal: the cached shell, the phone's own copy, the spend still there.
     await page.reload();
     await expect(balance(page)).toHaveText("$41.50");
-    await page.getByRole("link", { name: "Cards", exact: true }).click();
+    await page.getByRole("link", { name: "Back" }).click();
     // "Offline · …" or, when the browser still claims a network after the reload, "Can't reach Tally · …".
     await expect(page.getByRole("status").filter({ hasText: /^(Offline|Can't reach Tally)/ })).toContainText("1 waiting to send");
 
@@ -295,8 +295,8 @@ test("a second person joins on a poor connection, sees the card and logs a spend
   await signUp(page, "Quinn");
   await addCard(page, { merchant: "Bunnings", balance: "60", number: "5550001111" });
 
-  await page.getByRole("link", { name: "Settings" }).click();
-  const home = page.getByRole("article", { name: "Home" });
+  await openWallet(page);
+  const home = page.getByRole("main");
   await home.getByRole("button", { name: "Invite someone" }).click();
   const inviteUrl = await home.getByLabel("Invite link").inputValue();
   expect(inviteUrl).toMatch(/^http:\/\/localhost:9978\/invite\/[A-Za-z0-9_-]{43}$/);
@@ -327,7 +327,7 @@ test("a second person joins on a poor connection, sees the card and logs a spend
     await expect(said).toHaveText("Can't reach Tally. Check your connection, then try again.");
     await create.click();
     await expect(said).toHaveText("This link has expired or has already been used.");
-    await expect(rae.page.getByText("If you've already used it on this phone, sign in. If not, ask for a new link.")).toBeVisible();
+    await expect(rae.page.getByText("If you've already used it on this device, sign in. If not, ask for a new link.")).toBeVisible();
     await expect(create).toHaveCount(0);
     // The passkey made then is all she needs.
     await rae.page.getByRole("link", { name: "Sign in" }).click();
@@ -339,7 +339,7 @@ test("a second person joins on a poor connection, sees the card and logs a spend
     await rae.page.getByRole("button", { name: "Log spend" }).click();
     await keyIn(rae.page, "15");
     await expect(balance(rae.page)).toHaveText("$45.00");
-    await rae.page.getByRole("link", { name: "Cards", exact: true }).click();
+    await rae.page.getByRole("link", { name: "Back" }).click();
     await expect(rae.page.getByRole("status").filter({ hasText: /^Synced/ })).toBeVisible();
     expect(rae.errors, "Rae's page logged errors").toEqual([]);
   } finally {
@@ -351,7 +351,7 @@ test("a second person joins on a poor connection, sees the card and logs a spend
   await expect(page.getByRole("listitem").filter({ hasText: "Rae" })).toContainText("Bunnings");
   await expect(page.getByRole("listitem").filter({ hasText: "Rae" })).toContainText("−$15.00");
   // One account came of her two tries.
-  await page.getByRole("link", { name: "Settings" }).click();
+  await openWallet(page);
   await expect(home.getByRole("list", { name: "Members of Home" }).getByRole("listitem")).toHaveCount(2);
 });
 
@@ -367,7 +367,7 @@ test("a card spent down to $0 leaves the cards list for the archive", async ({ p
   await page.getByRole("link", { name: "Back" }).click();
   await expect(page).toHaveURL("/archive");
   await expect(page.getByRole("list", { name: "Archived cards" }).getByRole("link", { name: /Kmart/ })).toContainText("Used up");
-  await page.getByRole("link", { name: "Cards", exact: true }).click();
+  await page.getByRole("link", { name: "Back" }).click();
   await expect(page.getByRole("list", { name: "Cards" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Archive/ })).toContainText("1 card");
 });

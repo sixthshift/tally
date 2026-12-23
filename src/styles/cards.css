@@ -1,0 +1,113 @@
+/*
+ * How a gift card looks (docs/spec.md §10): a tone from the brand and neutral
+ * ramps, the same one for a shop everywhere it appears
+ * (src/components/card/tone.ts). The tones keep to steps that carry white text
+ * at 4.5:1, in both themes: a card is an object, so it doesn't change colour
+ * when the room gets dark. test/styles/contrast.test.ts holds them to that.
+ *
+ * Set `data-tone` on an element with `card-tone`; what is inside reads
+ * `--tone-fg` and `--tone-fg-quiet`.
+ */
+/* Layered, so that a utility beside one of these classes still wins. */
+@layer components {
+  .card-tone {
+    --tone-bg: var(--color-brand-600);
+    --tone-edge: var(--color-brand-700);
+    --tone-fg: white;
+    --tone-fg-quiet: rgb(255 255 255 / 0.88);
+    color: var(--tone-fg);
+    background-color: var(--tone-bg);
+    background-image: linear-gradient(160deg, var(--tone-bg) 30%, var(--tone-edge));
+  }
+  .card-tone[data-tone="1"] {
+    --tone-bg: var(--color-neutral-700);
+    --tone-edge: var(--color-neutral-800);
+  }
+  .card-tone[data-tone="2"] {
+    --tone-bg: var(--color-brand-800);
+    --tone-edge: var(--color-brand-900);
+  }
+  .card-tone[data-tone="3"] {
+    --tone-bg: var(--color-neutral-800);
+    --tone-edge: var(--color-neutral-900);
+  }
+  .card-tone[data-tone="4"] {
+    --tone-bg: var(--color-brand-700);
+    --tone-edge: var(--color-brand-800);
+  }
+  /* Used up, expired or archived: the colour has gone out of it. */
+  .card-tone[data-tone="spent"] {
+    --tone-bg: var(--color-neutral-200);
+    --tone-edge: var(--color-neutral-200);
+    --tone-fg: var(--color-neutral-900);
+    --tone-fg-quiet: var(--color-neutral-700);
+  }
+  :root[data-theme="dark"] .card-tone[data-tone="spent"] {
+    --tone-bg: var(--color-neutral-900);
+    --tone-edge: var(--color-neutral-900);
+    --tone-fg: var(--color-neutral-50);
+    --tone-fg-quiet: var(--color-neutral-400);
+  }
+
+  /* The ribbon round every card: the one piece of decoration. */
+  .card-ribbon {
+    position: relative;
+    isolation: isolate;
+  }
+  .card-ribbon::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: linear-gradient(rgb(255 255 255 / 0.07) 0 0) right 116px top / 20px 100% no-repeat;
+  }
+  .card-ribbon[data-tone="spent"]::before {
+    display: none;
+  }
+
+  /* What a card says about itself, on any tone in either theme. */
+  .card-pill {
+    background-color: rgb(255 255 255 / 0.16);
+    color: white;
+  }
+  .card-pill[data-intent="warning"] {
+    background-color: var(--color-warning-200);
+    color: var(--color-warning-900);
+  }
+  .card-pill[data-intent="danger"] {
+    background-color: var(--color-danger-200);
+    color: var(--color-danger-900);
+  }
+  .card-tone[data-tone="spent"] .card-pill[data-intent="neutral"] {
+    background-color: color-mix(in srgb, currentcolor 12%, transparent);
+    color: inherit;
+  }
+}
+
+/*
+ * A third button treatment, beside the design system's solid, outline and
+ * ghost: a tinted fill with no edge, for what you do second. Every colour is
+ * the intent's own, so it works in any of them.
+ */
+@layer overrides {
+  .btn[data-variant="soft"] {
+    --button-bg: var(--intent-tint-bg);
+    --button-bg-hovered: var(--intent-tint-bg-hovered);
+    --button-bg-pressed: var(--intent-tint-bg-pressed);
+    --button-fg: var(--intent-tint-fg);
+    --button-border: transparent;
+    --button-ring: var(--focus-ring);
+  }
+  /* In dark the tint sinks into the page, so each state takes the next step up. */
+  :root[data-theme="dark"] .btn[data-variant="soft"] {
+    --button-bg: var(--intent-tint-bg-hovered);
+    --button-bg-hovered: var(--intent-tint-bg-pressed);
+  }
+  /* The neutral tint is a shade off white, which on white is no fill at all. */
+  .btn[data-variant="soft"][data-intent="neutral"] {
+    --button-bg: var(--bg-subtle-hovered);
+    --button-bg-hovered: var(--bg-subtle-pressed);
+    --button-bg-pressed: var(--bg-subtle-pressed);
+  }
+}

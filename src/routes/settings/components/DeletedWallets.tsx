@@ -62,7 +62,7 @@ export function DeletedWallets({ canChange, onRestored }: { canChange: boolean; 
               </div>
               <Button
                 type="button"
-                variant="outline"
+                variant="soft"
                 intent="neutral"
                 size="lg"
                 className={WRAP_LG}

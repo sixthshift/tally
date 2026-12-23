@@ -1,6 +1,6 @@
-// Settings › Wallets and People (docs/spec.md §3.7, §3.8): what a wallet's
-// panel offers each person, and where focus goes when the panel does. Only the
-// server is faked.
+// A wallet's page, and the admin's People (docs/spec.md §3.7, §3.8): what each
+// person is offered, and what happens when it's refused. Only the server and
+// navigation are faked.
 import "fake-indexeddb/auto";
 import { OverlayProvider, toastStore } from "@sixthshift/design-system/overlay";
 import { render, screen, waitFor, within } from "@testing-library/react";
@@ -11,7 +11,7 @@ import type { WalletView } from "../../src/domain/wallet";
 import { ForbiddenError, NotFoundError } from "../../src/server/core/errors";
 import { ANN, BOB, WALLET_ID } from "../client/fakes";
 
-const mocks = vi.hoisted(() => ({ revokeFails: false, noInvites: false, refuse: undefined as (() => Error) | undefined }));
+const mocks = vi.hoisted(() => ({ went: [] as string[], revokeFails: false, noInvites: false, refuse: undefined as (() => Error) | undefined }));
 /** What each wallet action does here: nothing, or the refusal a test asks for. */
 const act = async () => {
   if (mocks.refuse) throw mocks.refuse();
@@ -20,6 +20,14 @@ const act = async () => {
 
 const soon = () => new Date(Date.now() + 3_600_000).toISOString();
 
+vi.mock("../../src/routes/settings/wallet/route", () => ({ Route: { useParams: () => ({ id: "" }) } }));
+vi.mock("@tanstack/react-router", async (original) => ({
+  ...(await original<object>()),
+  useNavigate:
+    () =>
+    async ({ to }: { to: string }) =>
+      void mocks.went.push(to),
+}));
 vi.mock("better-auth/react", () => ({ createAuthClient: () => ({ useSession: () => ({ data: null, isPending: false, error: null }) }) }));
 vi.mock("../../src/server/fns/invites", () => ({
   listInvites: async () => (mocks.noInvites ? [] : [{ id: "one", createdByName: "Ann", expiresAt: soon() }]),
@@ -39,7 +47,8 @@ vi.mock("../../src/server/fns/wallets", () => ({
   setRole: () => act(),
 }));
 
-const { Wallets } = await import("../../src/routes/settings/components/Wallets");
+const { Wallet } = await import("../../src/routes/settings/wallet/page");
+const { sharedWith } = await import("../../src/routes/settings/page");
 const { People } = await import("../../src/routes/settings/components/People");
 
 type Role = "owner" | "member";
@@ -52,14 +61,10 @@ const wallet = (role: Role, bob?: Role): WalletView => ({
   createdAt: "2026-10-01",
 });
 const access = writeAccess({ hasCopy: true, online: true });
-const page = (wallets: WalletView[]) => (
-  <OverlayProvider>
-    <Wallets wallets={wallets} meId={ANN.id} access={access} />
-  </OverlayProvider>
-);
+/** The page's content, or without a wallet, what is left on screen once it has gone. */
+const page = (mine?: WalletView) => <OverlayProvider>{mine && <Wallet wallet={mine} meId={ANN.id} access={access} />}</OverlayProvider>;
 const button = (name: string | RegExp) => screen.queryByRole("button", { name });
 const PROMOTE = "To leave, make someone else an owner first.";
-const INTRO = /^Everyone in a wallet sees all its cards/;
 
 /** At once, without their way out. */
 const clearToasts = () => {
@@ -71,35 +76,39 @@ beforeEach(() => {
   mocks.revokeFails = false;
   mocks.noInvites = false;
   mocks.refuse = undefined;
-  window.location.hash = "";
+  mocks.went = [];
 });
 
 test.each([
-  ["the only owner, alone", wallet("owner"), { leave: false, promote: false, rename: true, people: "Just you" }],
-  ["the only owner, with a member", wallet("owner", "member"), { leave: false, promote: true, rename: true, people: "You and 1 other" }],
-  ["one of two owners", wallet("owner", "owner"), { leave: true, promote: false, rename: true, people: "You and 1 other" }],
-  ["a plain member", wallet("member", "owner"), { leave: true, promote: false, rename: false, people: "You and 1 other" }],
-])("%s: the name once, and Leave only where the server allows it", (_who, mine, offered) => {
-  render(page([mine]));
-  const panel = screen.getByRole("article", { name: "Home" });
-  expect(within(panel).getAllByText("Home")).toEqual([within(panel).getByRole("heading", { name: "Home" })]);
-  expect(within(panel).getByText(offered.people)).toBeTruthy();
+  ["the only owner, alone", wallet("owner"), { leave: false, promote: false, manage: true, people: "Just you" }],
+  ["the only owner, with a member", wallet("owner", "member"), { leave: false, promote: true, manage: true, people: "You and Bob" }],
+  ["one of two owners", wallet("owner", "owner"), { leave: true, promote: false, manage: true, people: "You and Bob" }],
+  ["a plain member", wallet("member", "owner"), { leave: true, promote: false, manage: false, people: "You and Bob" }],
+])("%s: Leave only where the server allows it, and the rest only for owners", (_who, mine, offered) => {
+  render(page(mine));
+  expect(sharedWith(mine, ANN.id)).toBe(offered.people);
+  expect(within(screen.getByRole("list", { name: "Members of Home" })).getAllByRole("listitem")).toHaveLength(mine.members.length);
   expect(button("Leave wallet") !== null).toBe(offered.leave);
   expect(screen.queryByText(PROMOTE) !== null).toBe(offered.promote);
-  expect(button(/^Rename/) !== null).toBe(offered.rename);
-  expect(button("Delete wallet") !== null).toBe(offered.rename);
+  for (const name of [/^Rename/, "Delete wallet", "Invite someone"]) expect(button(name) !== null, String(name)).toBe(offered.manage);
+});
+
+test("who shares a wallet is named up to three, then counted", () => {
+  const of = (...names: string[]) => ({
+    members: ["Ann", ...names].map((name) => ({ userId: name === "Ann" ? ANN.id : name, name, role: "member" as const })),
+  });
+  expect(sharedWith(of("Bob", "Cat"), ANN.id)).toBe("You, Bob and Cat");
+  expect(sharedWith(of("Bob", "Cat", "Dan"), ANN.id)).toBe("You and 3 others");
 });
 
 test.each([
   ["Delete wallet", "Delete Home"],
   ["Leave wallet", "Leave wallet"],
-])("after %s, focus goes to the first line of Wallets once the panel has gone", async (open, confirm) => {
-  const { rerender } = render(page([wallet("owner", "owner")]));
+])("after %s, it goes back to Settings", async (open, confirm) => {
+  render(page(wallet("owner", "owner")));
   await userEvent.click(button(open)!);
   await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: confirm }));
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  rerender(page([]));
-  await waitFor(() => expect(document.activeElement?.textContent).toMatch(INTRO));
+  await waitFor(() => expect(mocks.went).toEqual(["/settings"]));
 });
 
 describe("refused, because the wallet has gone or you have been removed", () => {
@@ -124,13 +133,14 @@ describe("refused, because the wallet has gone or you have been removed", () => 
 
   test.each(ACTIONS)("%s: a message that outlasts the panel, and nothing about a card", async (_name, act) => {
     mocks.refuse = () => new NotFoundError();
-    const { rerender } = render(page([wallet("owner", "owner")]));
+    const { rerender } = render(page(wallet("owner", "owner")));
     await act();
     expect(await screen.findByText(TITLE)).toBeTruthy();
-    rerender(page([]));
+    rerender(page());
     expect(screen.getByText(TITLE)).toBeTruthy();
     expect(screen.getByText(BODY)).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
+    expect(mocks.went).toEqual([]);
     expect(screen.queryByText(/card isn't here|Not found|Home deleted|already gone/)).toBeNull();
   });
 
@@ -140,7 +150,7 @@ describe("refused, because the wallet has gone or you have been removed", () => 
       [new TypeError("Load failed"), "Can't reach Tally. Check your connection, then try again."],
     ] as const) {
       mocks.refuse = () => refusal;
-      const { unmount } = render(page([wallet("owner", "owner")]));
+      const { unmount } = render(page(wallet("owner", "owner")));
       await act();
       expect(await screen.findByText(words)).toBeTruthy();
       expect(screen.queryByText(TITLE)).toBeNull();
@@ -150,26 +160,8 @@ describe("refused, because the wallet has gone or you have been removed", () => 
   });
 });
 
-test("someone already typing a new wallet's name isn't interrupted when the old panel goes", async () => {
-  const { rerender } = render(page([wallet("owner", "owner")]));
-  await userEvent.click(button("Delete wallet")!);
-  await userEvent.click(button("Delete Home")!);
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  await userEvent.type(screen.getByLabelText("New wallet"), "Wo");
-  rerender(page([]));
-  expect(document.activeElement).toBe(screen.getByLabelText("New wallet"));
-});
-
-test("arriving from Go to wallets puts focus on the section's first line; arriving otherwise doesn't", () => {
-  render(page([])).unmount();
-  expect(document.activeElement).toBe(document.body);
-  window.location.hash = "#wallets";
-  render(page([]));
-  expect(document.activeElement?.textContent).toMatch(INTRO);
-});
-
 test("Revoke is answered in its own word, whether or not it works", async () => {
-  render(page([wallet("owner")]));
+  render(page(wallet("owner")));
   await userEvent.click(await screen.findByRole("button", { name: "Revoke" }));
   expect(await screen.findByText("Invite revoked")).toBeTruthy();
   mocks.revokeFails = true;
@@ -178,7 +170,7 @@ test("Revoke is answered in its own word, whether or not it works", async () => 
 });
 
 test("removing someone says unused invites stop working, and takes them and a link on screen away", async () => {
-  render(page([wallet("owner", "member")]));
+  render(page(wallet("owner", "member")));
   await userEvent.click(button("Invite someone")!);
   await screen.findByLabelText("Invite link");
   await screen.findByRole("button", { name: "Revoke" });

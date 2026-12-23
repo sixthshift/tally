@@ -98,13 +98,13 @@ In order. S is part of a session, M about one. "Wait" means a guess until a real
 
 Only when already working in the file:
 
-- `src/routes/settings/components/Wallets.tsx` (382 lines) holds five components: move out **Invites**.
 - `docker/Dockerfile` and `.devcontainer/CLAUDE_CODE_USAGE.md` say Bun 1.3 can't run the server. 1.3.9 can't; 1.3.14 can.
 - Ten test files repeat one fake server connection.
 - `src/client/store/localStore.ts` (450 lines) does one job.
 
 ## Done
 
+- **A new look, the same rules** ([§10](spec.md#10-pages)). Drawn and tested in Chromium, in both themes, from 320px to a desktop, and at 200% text. No one has used it on a real phone.
 - **A saved spend is never reported lost, or left behind in a closed tab** ([§6](spec.md#6-offline-and-sync), [§7.2](spec.md#72-authorisation)). A year's simulated use found both faults. It didn't cover real browsers, photos or overlapping requests.
 - **A safe first push** ([Bun's version](development.md#prerequisites)).
   - The GitHub workflow has never run. Its steps passed in a Linux container on Arm; GitHub uses Intel.

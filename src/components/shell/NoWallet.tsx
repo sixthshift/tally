@@ -25,8 +25,8 @@ export function NoWallet() {
   if (useMayBeBehind()) {
     return (
       <EmptyState
-        title="No wallet on this phone yet"
-        body="You weren't in one when this phone last synced. If you've joined one since, its cards will show after the next sync."
+        title="No wallet on this device yet"
+        body="You weren't in one when this device last synced. If you've joined one since, its cards will show after the next sync."
       />
     );
   }
@@ -36,7 +36,7 @@ export function NoWallet() {
       body="Every card lives in a wallet. Make one, or ask for an invite to someone else's. If yours was deleted, anyone who owned it can restore it in Settings."
       action={
         <Button asChild variant="solid" intent="brand" size="xl">
-          <AppLink href="/settings#wallets">Go to wallets</AppLink>
+          <AppLink href="/settings">Go to wallets</AppLink>
         </Button>
       }
     />

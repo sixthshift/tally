@@ -2,7 +2,7 @@
 // each state, the empty state, and the shell's bars, tabs and safe areas.
 import { renderToString } from "react-dom/server";
 import { describe, expect, test } from "vitest";
-import { AppShell, FloatingActionButton } from "../../src/components/shell/AppShell";
+import { AppShell } from "../../src/components/shell/AppShell";
 import { EmptyState } from "../../src/components/shell/EmptyState";
 import { SyncLine, syncLineCopy } from "../../src/components/shell/SyncLine";
 
@@ -96,24 +96,22 @@ describe("AppShell", () => {
     expect(page()).not.toContain('aria-label="Back"');
   });
 
-  test("both bars pad into the safe areas, and the floating action clears the bar", () => {
-    const html = page({ fab: <FloatingActionButton href="/cards/new" label="Add card" /> });
-    expect(html).toContain("pt-[env(safe-area-inset-top)]");
-    expect(html).toContain("pb-[env(safe-area-inset-bottom)]");
-    expect(html).toContain("env(safe-area-inset-bottom)");
-    expect(html).toContain("bottom-[calc(var(--nav-height)+1rem)]");
-    // A round 56px button, named by its label rather than showing it.
-    expect(html).toMatch(/<a[^>]*href="\/cards\/new"[^>]*aria-label="Add card"/);
+  test("a page a step in has no tabs, and gives their room to its own action", () => {
+    const html = page({ back: { href: "/" }, actionBar: <button type="button">Log spend</button> });
+    expect(html).not.toContain('aria-label="Main"');
+    expect(html).toContain("Log spend");
+    expect(html).toContain("[--nav-height:0px]");
   });
 
-  test("without a floating action there's no slot for one", () => {
-    expect(page()).not.toContain("pointer-events-none fixed");
+  test("both ends pad into the safe areas", () => {
+    for (const html of [page(), page({ back: { href: "/" }, actionBar: "x" })]) {
+      expect(html).toContain("pt-[env(safe-area-inset-top)]");
+      expect(html).toMatch(/pb-\[(max\(0\.75rem,)?env\(safe-area-inset-bottom\)/);
+    }
   });
 
-  test("the floating action can be a button", () => {
-    const html = renderToString(<FloatingActionButton onClick={() => {}} label="Add card" />);
-    expect(html).toMatch(/^<button[^>]*type="button"/);
-    expect(html).toContain('aria-label="Add card"');
-    expect(html).toContain("size-14");
+  test("a card's page is headed by the card, title and all", () => {
+    const html = page({ title: "Myer", back: { href: "/" }, tone: { "data-tone": 3, className: "card-tone" }, hero: <p>$50.00</p> });
+    expect(html).toMatch(/<div data-tone="3" class="[^"]*card-tone.*<h1[^>]*>Myer<\/h1>.*\$50\.00.*<main/);
   });
 });

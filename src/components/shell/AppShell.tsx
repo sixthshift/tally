@@ -1,9 +1,9 @@
-import { Button } from "@sixthshift/design-system/button";
 import { cn } from "@sixthshift/design-system/utils";
 import type { ComponentType, ReactNode } from "react";
 import { AppLink } from "../ui/AppLink";
-import { ActivityIcon, CardsIcon, ChevronLeftIcon, PlusIcon, SettingsIcon } from "../ui/icons";
+import { ActivityIcon, CardsIcon, ChevronLeftIcon, SettingsIcon } from "../ui/icons";
 import { usePageHeading } from "./usePageHeading";
+import { useWide } from "./useWide";
 
 /** The three places the bottom bar goes. */
 export type NavPlace = "cards" | "activity" | "settings";
@@ -19,34 +19,42 @@ export type AppShellBack = { href: string } | { onBack: () => void };
 export type AppShellProps = {
   /** The page's title: its `h1`, and the document's title. Never a card's number or PIN: titles stay in the browser's history. */
   title: string;
-  /** Shows a Back control at the left of the top bar: a link with `href`, or a button with `onBack`. */
+  /**
+   * Shows a Back control at the left of the top bar: a link with `href`, or a
+   * button with `onBack`. A page with one is a step in from a tab, so it gives
+   * the tabs' room to its own work.
+   */
   back?: AppShellBack;
   /** Controls at the right of the top bar, such as a card page's Edit. */
   actions?: ReactNode;
-  /** Which tab is marked current. Omit on a page that isn't one of the three, such as Add card. */
+  /** Which of the three places this page is in. A wide window marks it on every page. */
   current?: NavPlace;
-  /** The floating action, such as Home's Add card. `FloatingActionButton` is made for it. */
-  fab?: ReactNode;
+  /** A quiet line under a tab's title, such as Home's sync line. */
+  status?: ReactNode;
+  /** The card this page is about: the top of the page is drawn as it, down to `hero`. */
+  tone?: { "data-tone": number | "spent"; className: string };
+  /** What the top of the page holds under its title, in the card's colours. The page's first block rises over its end. */
+  hero?: ReactNode;
+  /** Has a layout of its own for a wide window, so its content gets the whole width. */
+  wide?: boolean;
   /**
-   * A full-width bar pinned above the bottom nav, for a page whose one primary
-   * action must sit under the thumb: the card page's Log spend. Use it or `fab`, not both.
+   * A full-width bar pinned to the bottom, for a page whose one primary
+   * action must sit under the thumb: the card page's Log spend. A wide window
+   * has room for it in the page, so the card page leaves it out there.
    */
   actionBar?: ReactNode;
   children: ReactNode;
 };
 
-// The bottom bar's real height: its `h-16` row, its top rule, and the padding
-// that grows into the iPhone home indicator. Everything that must clear the bar
-// (the page's bottom padding, the floating action) is measured from this.
+/** The bottom bar's `h-16` row, its top rule, and the padding that grows into the iPhone home indicator. */
 const NAV_HEIGHT = "[--nav-height:calc(4rem_+_1px_+_env(safe-area-inset-bottom))]";
+const NO_NAV = "[--nav-height:0px]";
 
 /**
  * Pass to `OverlayProvider`'s `toastClassName`, so the toast stack (bottom
- * centre by default) clears the bottom bar and a floating action above it.
- * Written out in full because the stack portals outside the shell, where
- * `--nav-height` isn't defined.
+ * centre by default) clears the bottom bar, whichever a page has.
  */
-export const TOAST_ABOVE_NAV_CLASS = "bottom-[calc(4rem_+_1px_+_env(safe-area-inset-bottom)_+_5.5rem)]";
+export const TOAST_ABOVE_NAV_CLASS = "bottom-[calc(env(safe-area-inset-bottom)_+_5.75rem)] lg:bottom-6";
 
 /**
  * The width every toast that matters takes: the phone's, less a margin, so a
@@ -58,27 +66,35 @@ export const TOAST_FULL_WIDTH_CLASS = "w-[calc(100vw-2rem)] max-w-md";
 /** 44px, and larger with large text, but never so large that a shop's name has no room between two of them. */
 export const BAR_ICON_SIZE = "size-11 max-h-[max(44px,15vw)] max-w-[max(44px,15vw)]";
 
-const ICON_TARGET = `${BAR_ICON_SIZE} flex shrink-0 cursor-pointer items-center justify-center rounded-md text-fg-normal transition-colors hover:bg-bg-subtle-hovered active:bg-bg-subtle-pressed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring`;
+/** A round icon control in the top bar. It takes the colour of what it sits on, so it works on a card too. */
+export const BAR_ICON = `${BAR_ICON_SIZE} flex shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-current/10 active:bg-current/15 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-current`;
 
 function BackControl({ back }: { back: AppShellBack }) {
   if ("href" in back) {
     return (
-      <AppLink href={back.href} aria-label="Back" className={ICON_TARGET}>
-        <ChevronLeftIcon size={22} />
+      <AppLink href={back.href} aria-label="Back" className={BAR_ICON}>
+        <ChevronLeftIcon size={24} />
       </AppLink>
     );
   }
   return (
-    <button type="button" aria-label="Back" onClick={back.onBack} className={ICON_TARGET}>
-      <ChevronLeftIcon size={22} />
+    <button type="button" aria-label="Back" onClick={back.onBack} className={BAR_ICON}>
+      <ChevronLeftIcon size={24} />
     </button>
   );
 }
 
-function BottomNav({ current }: { current: NavPlace | undefined }) {
+/** The three places: tabs under the thumb on a phone, a sidebar on a wide window. */
+function MainNav({ current }: { current: NavPlace | undefined }) {
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-app-bar border-border-normal border-t bg-bg-normal pb-[env(safe-area-inset-bottom)]">
-      <ul className="mx-auto flex h-16 max-w-xl">
+    <nav
+      aria-label="Main"
+      className="fixed inset-x-0 bottom-0 z-app-bar border-border-subtle border-t bg-bg-normal pb-[env(safe-area-inset-bottom)] lg:inset-y-0 lg:right-auto lg:w-60 lg:border-t-0 lg:border-r lg:px-3 lg:py-6"
+    >
+      <p aria-hidden="true" className="hidden px-3 pb-6 font-bold text-2xl tracking-tight lg:block">
+        Tally
+      </p>
+      <ul className="mx-auto flex h-16 max-w-xl px-2 lg:h-auto lg:flex-col lg:gap-1 lg:px-0">
         {NAV_ITEMS.map(({ place, href, label, Icon }) => {
           const here = place === current;
           return (
@@ -87,14 +103,13 @@ function BottomNav({ current }: { current: NavPlace | undefined }) {
                 href={href}
                 aria-current={here ? "page" : undefined}
                 className={cn(
-                  "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 font-medium text-xs transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-inset",
-                  here ? "text-fg-normal" : "text-fg-subtle hover:text-fg-normal"
+                  "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-xs transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-inset lg:min-h-12 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-base",
+                  here
+                    ? "font-semibold text-fg-brand lg:bg-bg-brand-subtle lg:text-fg-on-brand-subtle lg:dark:bg-bg-brand-subtle-hovered"
+                    : "font-medium text-fg-subtle hover:text-fg-normal lg:hover:bg-bg-subtle-hovered"
                 )}
               >
-                {/* The current place takes the neutral "selected" fill, not brand: brand is the primary action's alone. */}
-                <span className={cn("flex h-7 w-14 max-w-full items-center justify-center rounded-full transition-colors", here && "bg-bg-subtle-pressed")}>
-                  <Icon size={20} />
-                </span>
+                <Icon size={24} />
                 {label}
               </AppLink>
             </li>
@@ -106,98 +121,69 @@ function BottomNav({ current }: { current: NavPlace | undefined }) {
 }
 
 /**
- * The phone-first frame every signed-in page sits in: a sticky top bar with the
- * title and an optional Back, one centred column of content, a floating action
- * above the bottom bar, and the bottom bar itself (Cards, Activity, Settings),
- * where a thumb reaches it.
+ * The frame every signed-in page sits in. On a phone it is one column: the
+ * three tabs open with a large title over the tabs themselves, where a thumb
+ * reaches them, and a page a step in has a Back control instead. On a wide
+ * window the tabs are a sidebar, on every page, and a page may use the width
+ * (`wide`). A card's own page is headed by the card (`tone` and `hero`).
  *
- * Both bars pad themselves into the safe areas (`viewport-fit=cover` is set in
+ * Both ends pad themselves into the safe areas (`viewport-fit=cover` is set in
  * root.tsx), so nothing sits under the notch or the home indicator.
  *
  * Presentational: links go through `AppLink`, so register the router's link
  * with the design system's `ComponentsProvider` to navigate without reloads.
  */
-export function AppShell({ title, back, actions, current, fab, actionBar, children }: AppShellProps) {
-  const lifted = fab !== undefined || actionBar !== undefined;
+export function AppShell({ title, back, actions, current, status, tone, hero, wide = false, actionBar, children }: AppShellProps) {
   const heading = usePageHeading(title);
+  const wideWindow = useWide();
+  const tabs = back === undefined;
+  const column = cn("mx-auto w-full max-w-xl lg:max-w-6xl", wide && "md:max-w-3xl");
+  const bar = (
+    <div className={cn(column, "flex items-center gap-1 px-2 py-1 lg:px-6", tabs ? "min-h-18 pt-3 lg:min-h-24 lg:pt-6" : "min-h-14 lg:min-h-18 lg:pt-3")}>
+      {back !== undefined && <BackControl back={back} />}
+      <div className={cn("flex min-w-0 flex-1 flex-col", tabs && "pl-2")}>
+        {/* A long merchant wraps to a second line rather than losing its end. */}
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          className={cn("line-clamp-2 break-words leading-snug outline-hidden", tabs ? "font-bold text-3xl tracking-tight" : "font-semibold text-lg")}
+        >
+          {title}
+        </h1>
+        {status}
+      </div>
+      {actions !== undefined && <div className="flex shrink-0 items-center gap-1 pr-1">{actions}</div>}
+    </div>
+  );
   return (
-    <div className={cn("flex min-h-dvh flex-col bg-bg-subtle text-fg-normal", NAV_HEIGHT)}>
-      <header className="sticky top-0 z-content-sticky border-border-subtle border-b bg-bg-subtle pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto flex min-h-14 w-full max-w-xl items-center gap-1 px-2 py-1">
-          {back !== undefined && <BackControl back={back} />}
-          {/* A long merchant wraps to a second line rather than losing its end. */}
-          <h1
-            ref={heading}
-            tabIndex={-1}
-            className={cn("line-clamp-2 min-w-0 flex-1 break-words font-semibold text-lg leading-snug outline-hidden", back === undefined && "pl-2")}
-          >
-            {title}
-          </h1>
-          {actions !== undefined && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
+    <div className={cn("flex min-h-dvh flex-col bg-bg-subtle text-fg-normal lg:pl-60", tabs ? NAV_HEIGHT : NO_NAV)}>
+      {(tabs || wideWindow) && <MainNav current={current} />}
+      {tone === undefined ? (
+        <header className={cn("bg-bg-subtle pt-[env(safe-area-inset-top)]", !tabs && "sticky top-0 z-content-sticky")}>{bar}</header>
+      ) : (
+        <div {...tone} className={cn(tone.className, "card-ribbon pt-[env(safe-area-inset-top)]")}>
+          <header>{bar}</header>
+          {hero !== undefined && <div className={cn(column, "@container px-5 pt-2 pb-16 lg:px-8 lg:pb-20")}>{hero}</div>}
         </div>
-      </header>
-      {/* Bottom padding clears the bar, plus the floating action when there is one, so the last row can scroll into view. */}
+      )}
       <main
         className={cn(
-          "@container mx-auto w-full min-w-0 max-w-xl flex-1 px-4 pt-4",
-          lifted ? "pb-[calc(var(--nav-height)+6rem)]" : "pb-[calc(var(--nav-height)+1.5rem)]"
+          column,
+          "@container relative min-w-0 flex-1 px-4 lg:px-8",
+          hero === undefined ? "pt-3" : "-mt-11",
+          // Every page starts from the same left edge, and lines of text stay short enough to read.
+          !wide && "lg:*:max-w-3xl",
+          "lg:pb-12",
+          actionBar === undefined ? "pb-[calc(var(--nav-height)+env(safe-area-inset-bottom)+2rem)]" : "pb-[calc(env(safe-area-inset-bottom)+7rem)]"
         )}
       >
         {children}
       </main>
-      {fab !== undefined && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--nav-height)+1rem)] z-app-bar">
-          <div className="mx-auto flex max-w-xl justify-end px-4">
-            <div className="pointer-events-auto">{fab}</div>
-          </div>
-        </div>
-      )}
       {actionBar !== undefined && (
-        <div className="fixed inset-x-0 bottom-(--nav-height) z-app-bar border-border-subtle border-t bg-bg-subtle/95 backdrop-blur-sm">
-          <div className="mx-auto flex max-w-xl gap-2 px-4 py-3">{actionBar}</div>
+        <div className="fixed inset-x-0 bottom-(--nav-height) z-app-bar lg:left-60 bg-linear-to-t from-60% from-bg-subtle to-transparent pt-6 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className={cn(column, "flex gap-2 px-4 lg:px-8")}>{actionBar}</div>
         </div>
       )}
-      <BottomNav current={current} />
     </div>
-  );
-}
-
-export type FloatingActionButtonProps = ({ href: string; onClick?: never } | { onClick: () => void; href?: never }) & {
-  /** The accessible name, and the button's tooltip; the button itself shows a plus. */
-  label: string;
-};
-
-// The design system's brand Button, made a 56px circle and lifted, because it floats over the list.
-// It grows with the text only to 18% of the screen, or it would hide the cards beneath it.
-const FAB = "size-14 max-h-[max(44px,18vw)] max-w-[max(44px,18vw)] rounded-full p-0 shadow-lg [&_svg]:size-6";
-
-/**
- * How far a list under the floating action keeps its right-hand column (the
- * balances) from the card's edge, so the button never sits over one: the
- * button's width and 12px of air. Home's rows take it (`CardList`'s
- * `clearFab`), and `CardRow` pads whatever holds the balance by it.
- */
-export const FAB_CLEARANCE_CLASS = "[--fab-clearance:calc(min(3.5rem,max(44px,18vw))+0.75rem)]";
-
-/**
- * The shell's floating action: a round brand button with a plus. It is the
- * page's one primary action, so it is the one solid brand fill on the
- * screen. Compact, and with `FAB_CLEARANCE_CLASS` on the list beneath it, it
- * never covers a balance.
- */
-export function FloatingActionButton({ href, onClick, label }: FloatingActionButtonProps) {
-  if (href !== undefined) {
-    return (
-      <Button asChild variant="solid" intent="brand" size="xl" className={FAB}>
-        <AppLink href={href} aria-label={label}>
-          <PlusIcon />
-        </AppLink>
-      </Button>
-    );
-  }
-  return (
-    <Button type="button" variant="solid" intent="brand" size="xl" onClick={onClick} aria-label={label} className={FAB}>
-      <PlusIcon />
-    </Button>
   );
 }

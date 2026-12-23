@@ -1,10 +1,23 @@
-import { Body } from "@sixthshift/design-system/body";
-import { Heading } from "@sixthshift/design-system/heading";
+import { cn } from "@sixthshift/design-system/utils";
 import type { ReactNode } from "react";
 
+/** Three cards fanned out: the picture for an empty wallet, and on the signed-out pages. Decorative. */
+export function FannedCards({ className, onTone = false }: { className?: string; onTone?: boolean }) {
+  const card = "card-tone card-ribbon absolute inset-x-4 top-5 h-26 rounded-lg shadow-lg";
+  return (
+    <div aria-hidden="true" className={cn("relative h-36 w-52", className)}>
+      <div data-tone="3" className={cn(card, "-rotate-[16deg] origin-bottom-left")} />
+      <div data-tone={onTone ? "1" : "2"} className={cn(card, "-rotate-[6deg] origin-bottom-left")} />
+      <div data-tone="0" className={cn(card, "rotate-[4deg] origin-bottom-left")} />
+    </div>
+  );
+}
+
 export type EmptyStateProps = {
-  /** A decorative icon, such as `<GiftIcon />`. */
+  /** A decorative icon, such as `<OfflineIcon />`. */
   icon?: ReactNode;
+  /** The fanned cards in the icon's place, where what's missing is cards. */
+  cards?: boolean;
   /** An `h2`, under the page title in the top bar. */
   title: string;
   body?: ReactNode;
@@ -12,22 +25,17 @@ export type EmptyStateProps = {
   action?: ReactNode;
 };
 
-/**
- * What a page shows when it has nothing yet. Not a card: an empty state is
- * chrome rather than data, so it sits on the page's base surface. The icon is
- * in a quiet neutral disc so the action stays the only colour on the screen.
- */
-export function EmptyState({ icon, title, body, action }: EmptyStateProps) {
+/** What a page shows when it has nothing yet: chrome rather than data, so it sits on the page itself. */
+export function EmptyState({ icon, cards = false, title, body, action }: EmptyStateProps) {
   return (
-    <section className="flex flex-col items-center gap-3 px-6 py-12 text-center">
+    <section className="flex flex-col items-center gap-2 px-4 py-12 text-center">
+      {cards && <FannedCards className="mb-6" />}
       {icon !== undefined && (
-        <div className="mb-1 flex size-14 items-center justify-center rounded-full border border-border-subtle bg-bg-normal text-fg-subtle">{icon}</div>
+        <div className="mb-2 flex size-14 items-center justify-center rounded-full bg-bg-brand-subtle text-fg-on-brand-subtle">{icon}</div>
       )}
-      <Heading as="h2" className="text-xl">
-        {title}
-      </Heading>
-      {body !== undefined && <Body className="max-w-xs text-balance text-fg-subtle">{body}</Body>}
-      {action !== undefined && <div className="mt-3">{action}</div>}
+      <h2 className="font-bold text-2xl tracking-tight">{title}</h2>
+      {body !== undefined && <p className="max-w-xs text-balance text-fg-subtle">{body}</p>}
+      {action !== undefined && <div className="mt-4">{action}</div>}
     </section>
   );
 }

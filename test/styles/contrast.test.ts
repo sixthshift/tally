@@ -39,3 +39,35 @@ describe.each([
     }
   });
 });
+
+describe("a card's tones, which are the same in both themes", () => {
+  const cards = readFileSync(resolve(import.meta.dirname, "../../src/styles/cards.css"), "utf8");
+  /** `over` at `alpha` on `under`, both #rrggbb. */
+  const blend = (over: string, under: string, alpha: number) =>
+    `#${[1, 3, 5]
+      .map((at) => Math.round(Number.parseInt(over.slice(at, at + 2), 16) * alpha + Number.parseInt(under.slice(at, at + 2), 16) * (1 - alpha)))
+      .map((c) => c.toString(16).padStart(2, "0"))
+      .join("")}`;
+  const ramp = (name: string) => colour(css, name);
+  const tones = [...cards.matchAll(/--tone-bg: var\(--([\w-]+)\);\s*--tone-edge: var\(--([\w-]+)\);\s*(?=--tone-fg: white|\})/g)].flatMap(([, bg, edge]) => [
+    bg!,
+    edge!,
+  ]);
+
+  test("there are five, and white and its quiet shade read on both ends of each, and under the ribbon", () => {
+    expect(tones).toHaveLength(10);
+    for (const tone of tones) {
+      for (const under of [ramp(tone), blend("#ffffff", ramp(tone), 0.07)]) {
+        expect(contrast("#ffffff", under), tone).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(blend("#ffffff", under, 0.88), under), `quiet on ${tone}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  test.each([
+    ["light", "neutral-200", "neutral-900", "neutral-700"],
+    ["dark", "neutral-900", "neutral-50", "neutral-400"],
+  ])("a spent card reads in %s", (_theme, bg, fg, quiet) => {
+    for (const ink of [fg, quiet]) expect(contrast(ramp(`color-${ink}`), ramp(`color-${bg}`)), ink).toBeGreaterThanOrEqual(4.5);
+  });
+});

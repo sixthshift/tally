@@ -11,6 +11,7 @@ import { CardRow } from "../../src/components/card/CardRow";
 import { entryToastTitle } from "../../src/components/card/entryToast";
 import { auditText, departureText, HistoryList } from "../../src/components/card/HistoryList";
 import { StatusBadge, statusBadgeCopy } from "../../src/components/card/StatusBadge";
+import { cardTone, TONES, toneOf } from "../../src/components/card/tone";
 import type { AuditView } from "../../src/domain/sync";
 import { expiryText } from "../../src/routes/cards/card/components/CardFace";
 
@@ -23,44 +24,46 @@ const text = (html: string) =>
     .trim();
 
 describe("BalanceText", () => {
-  test("large: mono, tabular, normal colour", () => {
-    const html = renderToString(<BalanceText cents={3760} />);
-    expect(text(html)).toBe("$37.60");
-    expect(html).toContain("font-mono");
-    expect(html).toContain("tabular-nums");
-    expect(html).toContain("text-fg-normal");
-    expect(html).not.toContain("Check the balance");
+  test("large and small: tabular figures on one line, in the colour of the card they're on", () => {
+    for (const size of ["large", "small"] as const) {
+      const html = renderToString(<BalanceText cents={-1240} size={size} />);
+      expect(text(html)).toBe("−$12.40");
+      expect(html).toContain("tabular-nums");
+      expect(html).toContain("whitespace-nowrap");
+      expect(html).not.toMatch(/text-fg-/);
+    }
   });
 
-  test("negative: danger colour, a real minus, and the hint", () => {
-    const html = renderToString(<BalanceText cents={-1240} />);
-    expect(html).toContain("text-fg-danger");
-    expect(text(html)).toBe("−$12.40 Check the balance");
+  test("sized to its length so enlarged text can't cut it", () => {
+    // Nine characters of 0.65em each.
+    expect(renderToString(<BalanceText cents={123450} />)).toContain("font-size:min(var(--text-6xl), calc(100cqi / 5.9))");
+    expect(renderToString(<BalanceText cents={123450} size="small" fit />)).toContain("font-size:min(var(--amount-size, var(--text-lg)), calc(100cqi / 5.9))");
+  });
+});
+
+describe("a card's tone", () => {
+  test("is the shop's, however its name is typed, and always one there is a colour for", () => {
+    expect(toneOf(" myer ")).toBe(toneOf("Myer"));
+    const tones = ["Woolworths", "Coles", "Myer", "Bunnings", "Dan Murphy's", "JB Hi-Fi", "Hoyts", "Kmart", "カフェ", ""].map(toneOf);
+    expect(tones.every((tone) => Number.isInteger(tone) && tone >= 0 && tone < TONES)).toBe(true);
+    expect(new Set(tones).size).toBeGreaterThan(3);
   });
 
-  test("small: one span for a list row, danger without the hint", () => {
-    const html = renderToString(<BalanceText cents={-1240} size="small" />);
-    expect(html.startsWith("<span")).toBe(true);
-    expect(html).toContain("text-fg-danger");
-    expect(text(html)).toBe("−$12.40");
-  });
-
-  test("large: one line, sized to its length so enlarged text can't cut it", () => {
-    const html = renderToString(<BalanceText cents={123450} />);
-    expect(html).toContain("whitespace-nowrap");
-    // Nine characters of 0.6em each.
-    expect(html).toContain("font-size:min(var(--text-5xl), calc(100cqi / 5.4))");
-  });
-
-  test("zero is quiet", () => {
-    expect(renderToString(<BalanceText cents={0} size="small" />)).toContain("text-fg-subtle");
+  test("goes when nobody can spend the card", () => {
+    expect((["active", "expiring", "empty", "expired", "archived"] as const).map((status) => cardTone("Myer", status)["data-tone"])).toEqual([
+      toneOf("Myer"),
+      toneOf("Myer"),
+      "spent",
+      "spent",
+      "spent",
+    ]);
   });
 });
 
 describe("StatusBadge", () => {
   test.each([
-    ["expiring", 12, "warning", "12 days"],
-    ["expiring", 1, "warning", "1 day"],
+    ["expiring", 12, "warning", "12 days left"],
+    ["expiring", 1, "warning", "1 day left"],
     ["expiring", 0, "warning", "Expires today"],
     ["expired", undefined, "danger", "Expired"],
     ["empty", undefined, "neutral", "Used up"],
@@ -78,7 +81,7 @@ describe("StatusBadge", () => {
     const html = renderToString(<StatusBadge status="expiring" daysToExpiry={12} />);
     expect(html).toContain('data-intent="warning"');
     expect(html).toMatch(/class="sr-only">Expires in 12 days</);
-    expect(html).toMatch(/aria-hidden="true">12 days</);
+    expect(html).toMatch(/aria-hidden="true">12 days left</);
   });
 });
 
@@ -90,26 +93,19 @@ describe("CardRow", () => {
     expect(html.startsWith('<a href="/cards/abc"')).toBe(true);
     expect(html.match(/<a /g)).toHaveLength(1);
     expect(html).not.toContain("<button");
-    expect(text(html)).toBe("Westfield Birthday from Mum $37.60 Expires in 12 days 12 days");
-    expect(html).toContain("min-h-16");
-  });
-
-  test("with onSelect, it is one button, holding only phrasing content", () => {
-    const html = renderToString(<CardRow {...card} onSelect={() => {}} />);
-    expect(html.startsWith('<button type="button"')).toBe(true);
+    expect(text(html)).toBe("Westfield Birthday from Mum $37.60 Expires in 12 days 12 days left");
+    expect(html).toContain("min-h-19");
+    // A link may hold only phrasing content.
     expect(html).not.toMatch(/<(div|p|section)[\s>]/);
   });
 
-  test("the wallet chip shows only when given", () => {
+  test("the wallet's name shows only when given", () => {
     expect(text(renderToString(<CardRow {...card} href="/x" walletName="Household" />))).toContain("Household");
     expect(renderToString(<CardRow {...card} href="/x" />)).not.toContain("Household");
   });
 
-  test("the balance is right-aligned mono, and danger when negative", () => {
-    const html = renderToString(<CardRow merchant="Myer" balanceCents={-500} status="active" href="/x" />);
-    expect(html).toContain("items-end");
-    expect(html).toContain("tabular-nums");
-    expect(html).toContain("text-fg-danger");
+  test("a negative balance is said in words", () => {
+    expect(text(renderToString(<CardRow merchant="Myer" balanceCents={-500} status="active" href="/x" />))).toBe("Myer −$5.00 Check balance");
   });
 
   test("links go through the app's registered link component", () => {
@@ -240,7 +236,7 @@ describe("HistoryList", () => {
     expect(html).toContain('<time dateTime="2027-03-12T04:00:00Z" title="');
   });
 
-  test("the Activity page can name the card", () => {
+  test("on the Activity page the card leads, then what was done", () => {
     const one = renderToString(
       <HistoryList
         rows={[row({ id: "x", kind: "spend", amountCents: 100, occurredAt: now.toISOString() })]}
@@ -248,7 +244,7 @@ describe("HistoryList", () => {
         now={now}
       />
     );
-    expect(text(one)).toContain("Coffee Club · Sam · just now");
+    expect(text(one)).toContain("Coffee Club Spend · Sam · just now");
   });
 
   test("an empty history says so", () => {

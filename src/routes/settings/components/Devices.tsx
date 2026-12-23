@@ -6,8 +6,9 @@ import type { WriteAccess } from "../../../client/access";
 import { isNotFound } from "../../../client/online";
 import { PASSKEY_GONE, type PasskeyView, signOutOtherDevices, useDeviceLink, usePasskeys } from "../../../client/settings";
 import { TOAST_FULL_WIDTH_CLASS } from "../../../components/shell/AppShell";
-import { DataCard, Row, Section } from "../../../components/shell/Section";
+import { ActionRow, DataCard, Row } from "../../../components/shell/Section";
 import { ConfirmModal } from "../../../components/ui/ConfirmModal";
+import { LeaveIcon } from "../../../components/ui/icons";
 import { WRAP_LG, WRAP_XL } from "../../../components/ui/narrow";
 import { formatDate } from "../../../lib/dates";
 import { InlineName } from "./InlineName";
@@ -35,12 +36,10 @@ export function Devices({ access }: { access: WriteAccess }) {
   };
 
   return (
-    <Section title="Devices">
-      <p className="px-1 text-fg-subtle text-sm">
-        Each passkey signs you in on one device. To use Tally on another phone, add a device from here. Adding a device, removing a passkey and signing out your
-        other devices each ask for your passkey first.
-      </p>
-      <DataCard>
+    <div className="flex flex-col gap-4">
+      <p className="px-1 text-fg-subtle">Each passkey signs you in on one device. Changes here ask for yours first.</p>
+      {/* Empty only for a dev sign-in, which has no passkey. */}
+      <DataCard className="empty:hidden">
         {!access.canChange ? (
           <Row label="Passkeys" description={access.changeReason} />
         ) : passkeys.error !== undefined ? (
@@ -81,35 +80,23 @@ export function Devices({ access }: { access: WriteAccess }) {
             />
           ))
         )}
-        <div className="flex flex-col gap-3 px-4 py-3">
-          <Button
-            type="button"
-            variant="outline"
-            intent="neutral"
-            size="xl"
-            className={`${WRAP_XL} px-3`}
-            disabled={!access.canChange}
-            loading={device.busy}
-            onClick={() => void device.make()}
-          >
-            Add a device
-          </Button>
-          {device.error !== undefined && <Message intent="danger">{device.error}</Message>}
-          {device.link !== undefined && (
-            <LinkBox label="Device link" url={device.link.url} expiresAt={device.link.expiresAt} shareTitle="Add a device to Tally" />
-          )}
-          <Button
-            type="button"
-            variant="ghost"
-            intent="neutral"
-            size="xl"
-            className={`${WRAP_XL} px-3`}
-            disabled={!access.canChange}
-            onClick={() => setEndingOthers(true)}
-          >
-            Sign out my other devices
-          </Button>
-        </div>
+      </DataCard>
+      <Button
+        type="button"
+        variant="soft"
+        intent="brand"
+        size="xl"
+        className={`${WRAP_XL} rounded-xl px-3`}
+        disabled={!access.canChange}
+        loading={device.busy}
+        onClick={() => void device.make()}
+      >
+        Add a device
+      </Button>
+      {device.error !== undefined && <Message intent="danger">{device.error}</Message>}
+      {device.link !== undefined && <LinkBox label="Device link" url={device.link.url} expiresAt={device.link.expiresAt} shareTitle="Add a device to Tally" />}
+      <DataCard>
+        <ActionRow icon={<LeaveIcon size={20} />} label="Sign out my other devices" disabled={!access.canChange} onClick={() => setEndingOthers(true)} />
       </DataCard>
       {removing !== undefined && (
         <ConfirmModal
@@ -139,6 +126,6 @@ export function Devices({ access }: { access: WriteAccess }) {
           <p>You'll confirm with your passkey next.</p>
         </ConfirmModal>
       )}
-    </Section>
+    </div>
   );
 }

@@ -129,7 +129,7 @@ test.describe("backing up, restoring, and getting back in", () => {
       expect(backup).toMatchObject({ code: 0 });
       expect(backup.stderr).toContain("Backed up 1 card, 1 photo.");
       // The running server shows the admin the backup another process made.
-      await page.goto(`${ORIGIN}/settings`, { waitUntil: "networkidle" });
+      await page.goto(`${ORIGIN}/settings/server`, { waitUntil: "networkidle" });
       const today = await page.evaluate(() => {
         const now = new Date();
         const month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][now.getMonth()];
@@ -186,8 +186,8 @@ test.describe("backing up, restoring, and getting back in", () => {
         if (attempt === "first") {
           await expect(phone).toHaveURL(`${ORIGIN}/`);
           await expect(phone.getByRole("link", { name: /Myer/ })).toBeVisible();
-          await phone.goto(`${ORIGIN}/settings`, { waitUntil: "networkidle" });
-          await expect(phone.getByRole("heading", { name: "People" })).toBeVisible();
+          await phone.goto(`${ORIGIN}/settings/server`, { waitUntil: "networkidle" });
+          await expect(phone.getByRole("heading", { level: 1, name: "People and backups" })).toBeVisible();
           // The backup was made before it could be recorded, so the restored copy knows of none.
           await expect(phone.getByRole("region", { name: "Backups" })).toContainText("None recorded with this data.");
         } else {

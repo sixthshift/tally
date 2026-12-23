@@ -31,7 +31,7 @@ function Person({ person, meId, access }: { person: PersonView; meId: string; ac
         {person.id !== meId && (
           <Button
             type="button"
-            variant="outline"
+            variant="soft"
             intent="neutral"
             size="lg"
             className={WRAP_LG}
@@ -62,8 +62,7 @@ export function People({ meId, access }: { meId: string; access: WriteAccess }) 
   return (
     <Section title="People">
       <p className="px-1 text-fg-subtle text-sm">
-        Everyone on this Tally. Someone who has lost every device gets back in with a device link made here: send it to them, and it works once, for 15 minutes.
-        Making one asks for your own passkey first.
+        If someone loses every device, make them a device link and send it. It works once, for 15 minutes, and asks for your passkey first.
       </p>
       <DataCard>
         {!access.canChange ? (

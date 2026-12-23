@@ -172,7 +172,7 @@ test("the notice's Reload waits while this tab holds an entry it would lose", ()
   const waiting = fakeWorker("installed");
   const { whenSafe, release } = hold();
   const notice = updateNotice(waiting, whenSafe);
-  expect(notice.children).toBe("Reload to pick it up. Anything not saved on this phone yet is sent before Tally reloads.");
+  expect(notice.children).toBe("Reload to pick it up. Anything not saved on this device yet is sent before Tally reloads.");
   notice.onAction?.();
   expect(waiting.postMessage).not.toHaveBeenCalled();
   release();

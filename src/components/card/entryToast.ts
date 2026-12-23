@@ -6,7 +6,7 @@ import { EntryToastView } from "./EntryToastView";
 export const UNDO_WINDOW_MS = 8000;
 
 /** Under the toast's title when the phone couldn't store the entry. */
-const UNSAVED_WARNING = "Not saved on this phone yet. Keep Tally open until it sends.";
+const UNSAVED_WARNING = "Not saved on this device yet. Keep Tally open until it sends.";
 
 export type EntryToastOptions = {
   /** Whether the entry is stored on this phone. False adds a warning. */

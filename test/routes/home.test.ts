@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { expiringSoon, expiryUnknown, isUsable, matchesCard } from "../../src/routes/home/search";
+import { isUsable } from "../../src/domain/card";
+import { expiringSoon, expiryUnknown, matchesCard } from "../../src/routes/home/search";
 
 const card = { merchant: "Café Sydney", label: "Birthday from Mum", number: "6280001234567890" };
 

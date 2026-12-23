@@ -22,8 +22,8 @@ export function SignOutButton({ variant = "outline", className }: { variant?: "o
       {unsent > 0 && (
         <ConfirmModal title="Sign out and lose unsent changes?" confirm="Sign out anyway" onClose={cancel} onConfirm={confirm}>
           <p>
-            {unsent === 1 ? "1 change on this phone hasn't" : `${unsent} changes on this phone haven't`} reached Tally yet. Signing out deletes {it}. Wait for a
-            connection to send {it} first.
+            {unsent === 1 ? "1 change on this device hasn't" : `${unsent} changes on this device haven't`} reached Tally yet. Signing out deletes {it}. Wait for
+            a connection to send {it} first.
           </p>
         </ConfirmModal>
       )}

@@ -1,4 +1,3 @@
-import { Badge } from "@sixthshift/design-system/badge";
 import { Button } from "@sixthshift/design-system/button";
 import { toast } from "@sixthshift/design-system/overlay";
 import { cn } from "@sixthshift/design-system/utils";
@@ -6,7 +5,7 @@ import type { ReactNode } from "react";
 import { copyText, photoUrl } from "../../../../client/cards";
 import { Barcode } from "../../../../components/barcode/Barcode";
 import { BalanceText } from "../../../../components/card/BalanceText";
-import { SMALL_BADGE, StatusBadge } from "../../../../components/card/StatusBadge";
+import { StatusBadge } from "../../../../components/card/StatusBadge";
 import { AppLink } from "../../../../components/ui/AppLink";
 import { CopyIcon } from "../../../../components/ui/icons";
 import { type CardWithBalance, expiryOf, groupNumber } from "../../../../domain/card";
@@ -26,111 +25,90 @@ export function expiryText(card: Pick<CardWithBalance, "expiresOn" | "noExpiry" 
   return `Expires ${date}`;
 }
 
-/**
- * The top of a card's page (spec §3.3 step 2): what the register needs,
- * above the fold. The balance, large and monospaced; then the barcode (tap
- * for full screen), the number with Copy, and the PIN's row. A card with no
- * number shows its front photo in the barcode's place, when there's a
- * connection to fetch it.
- */
-export function CardFace({
+/** The most letters of a name sure to fit the top bar's two lines with large text. */
+const NARROW_BAR = 16;
+
+/** The top of a card's page, drawn as the card itself: the balance, what the card is, and when it runs out. */
+export function CardHero({
   card,
   walletName,
-  onExpand,
-  online,
   canChange,
-  pinRow,
 }: {
   card: CardWithBalance;
   walletName?: string;
-  onExpand: () => void;
-  online: boolean;
   /** Editing works now, so a missing expiry links to it. */
   canChange: boolean;
-  /** Sits directly under the number. */
-  pinRow?: ReactNode;
 }) {
+  return (
+    <div className="flex flex-col gap-2">
+      {/* The top bar keeps two lines of a name; a longer one is given whole here. */}
+      {card.merchant.length > NARROW_BAR && (
+        <p className={cn("break-words font-medium", card.merchant.length <= 40 && "hidden @max-narrow:block")}>{card.merchant}</p>
+      )}
+      <BalanceText cents={card.balanceCents} currency={card.currency} data-testid="balance" />
+      {card.balanceCents < 0 && <p className="font-medium">Check the balance</p>}
+      {(card.label !== null || walletName !== undefined) && (
+        <p className="flex flex-wrap gap-x-1.5 text-(--tone-fg-quiet)">
+          {card.label !== null && <span className="min-w-0 break-words">{card.label}</span>}
+          {card.label !== null && walletName !== undefined && <span aria-hidden="true">·</span>}
+          {walletName !== undefined && <span className="min-w-0 break-words">{walletName}</span>}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-(--tone-fg-quiet)">
+        <StatusBadge status={card.status} daysToExpiry={card.daysToExpiry} />
+        <p>{expiryText(card)}</p>
+        {expiryOf(card) === "unknown" && canChange && (
+          <AppLink
+            href={`/cards/${card.id}/edit`}
+            className="-my-3 inline-flex min-h-11 items-center rounded-md font-semibold text-(--tone-fg) underline underline-offset-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-current"
+          >
+            Add expiry
+          </AppLink>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * What the till needs (spec §3.3 step 2), on one white panel, as on the back of
+ * the plastic card: the barcode (tap for full screen), the number with Copy, and
+ * the PIN. White in both themes, so the barcode never floats in a dark box. A
+ * card with no number shows its front photo in the barcode's place, when
+ * there's a connection to fetch it.
+ */
+export function PayPanel({ card, onExpand, online, pinRow }: { card: CardWithBalance; onExpand: () => void; online: boolean; pinRow?: ReactNode }) {
   const front = card.photos.find((photo) => photo.side === "front");
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1.5 px-1">
-        {/* The top bar keeps two lines of a name; a longer one is given whole here. */}
-        {card.merchant.length > NARROW_BAR && (
-          <p className={cn("break-words font-medium text-fg-normal", card.merchant.length <= 40 && "hidden @max-narrow:block")}>{card.merchant}</p>
-        )}
-        {(card.label !== null || walletName !== undefined || card.status !== "active") && (
-          <div className="flex flex-wrap items-center gap-2 text-fg-subtle text-sm">
-            <StatusBadge status={card.status} daysToExpiry={card.daysToExpiry} />
-            {card.label !== null && <span className="min-w-0 break-words">{card.label}</span>}
-            {walletName !== undefined && (
-              <Badge variant="outline" intent="neutral" size="sm" className={SMALL_BADGE}>
-                {walletName}
-              </Badge>
-            )}
-          </div>
-        )}
-        <BalanceText cents={card.balanceCents} currency={card.currency} data-testid="balance" />
-        <div className="flex flex-wrap items-center gap-x-3">
-          <p
-            className={
-              card.status === "expired"
-                ? "font-medium text-fg-danger text-sm"
-                : card.status === "expiring"
-                  ? "font-medium text-fg-warning text-sm"
-                  : "text-fg-subtle text-sm"
-            }
-          >
-            {expiryText(card)}
-          </p>
-          {expiryOf(card) === "unknown" && canChange && (
-            <AppLink
-              href={`/cards/${card.id}/edit`}
-              className="-my-3 inline-flex min-h-11 items-center rounded-md font-medium text-fg-brand text-sm underline-offset-2 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
-            >
-              Add expiry
-            </AppLink>
-          )}
-        </div>
-      </div>
-
+    <div data-theme="light" className="flex flex-col divide-y divide-border-subtle overflow-hidden rounded-xl bg-white text-fg-normal shadow-lg">
       {card.number !== null ? (
-        <div className="flex flex-col gap-2">
-          {card.barcode !== "none" && <Barcode format={card.barcode} value={card.number} onExpand={onExpand} showNumber={false} />}
+        <>
+          {card.barcode !== "none" && <Barcode format={card.barcode} value={card.number} onExpand={onExpand} />}
           <NumberLine number={card.number} big={card.barcode === "none"} />
-        </div>
+        </>
       ) : front !== undefined && online ? (
-        <figure className="flex flex-col gap-1.5">
-          <img src={photoUrl(front.id)} alt={`Front of the ${card.merchant} card`} className="w-full rounded-lg border border-border-subtle object-cover" />
-          <figcaption className="px-1 text-fg-subtle text-sm">No number saved: show this at the register.</figcaption>
+        <figure className="flex flex-col">
+          <img src={photoUrl(front.id)} alt={`Front of the ${card.merchant} card`} className="w-full object-cover" />
+          <figcaption className="px-4 py-3 text-fg-subtle text-sm">No number saved: show this at the register.</figcaption>
         </figure>
       ) : (
-        <p className="rounded-lg border border-border-normal border-dashed px-4 py-5 text-center text-fg-subtle text-sm">
+        <p className="px-6 py-8 text-center text-fg-subtle">
           {front !== undefined
             ? "No number saved. Its photo needs a connection, so show the voucher itself."
             : "No number saved. Show the voucher itself, or add the number with Edit."}
         </p>
       )}
-      {pinRow !== undefined && <div className="-mt-2 rounded-lg bg-bg-normal">{pinRow}</div>}
+      {pinRow}
     </div>
   );
 }
 
-/** The most letters of a name sure to fit the top bar's two lines with large text. */
-const NARROW_BAR = 16;
-
 function NumberLine({ number, big }: { number: string; big: boolean }) {
-  const grouped = groupNumber(number);
   return (
-    <div className="flex items-center gap-2 rounded-lg bg-bg-normal pl-4 @max-narrow:flex-wrap @max-narrow:gap-0">
-      <p
-        className={
-          big
-            ? "min-w-0 flex-1 break-words @max-narrow:basis-full py-3 font-mono text-2xl tabular-nums tracking-wider"
-            : "min-w-0 flex-1 break-words @max-narrow:basis-full py-2 font-mono text-lg tabular-nums tracking-wider"
-        }
-      >
+    <div className="flex items-center gap-2 py-1.5 pr-1.5 pl-4 @max-narrow:flex-wrap @max-narrow:gap-0">
+      <p className={cn("min-w-0 flex-1 break-words font-mono tabular-nums @max-narrow:basis-full", big ? "py-4 text-2xl" : "py-2 text-[0.9375rem]")}>
         <span className="sr-only">Card number </span>
-        {grouped}
+        {groupNumber(number)}
       </p>
       <Button
         type="button"

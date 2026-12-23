@@ -92,17 +92,6 @@ export function LockIcon({ size }: IconProps) {
   );
 }
 
-/** A wrapped present: the empty home screen. */
-export function GiftIcon({ size }: IconProps) {
-  return (
-    <Icon size={size}>
-      <rect x="3" y="8" width="18" height="4" rx="1" />
-      <path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8M12 8v13" />
-      <path d="M12 8S10.5 3 8 3a2.5 2.5 0 0 0 0 5M12 8s1.5-5 4-5a2.5 2.5 0 0 1 0 5" />
-    </Icon>
-  );
-}
-
 /** Two sheets: Copy number, copy a link. */
 export function CopyIcon({ size }: IconProps) {
   return (
@@ -206,6 +195,64 @@ export function OfflineIcon({ size }: IconProps) {
   return (
     <Icon size={size}>
       <path d="M3 3l18 18M8.5 8.6A5 5 0 0 0 6 18h11M19.7 16.7A3.5 3.5 0 0 0 17 11h-.5A6 6 0 0 0 11 6.1" />
+    </Icon>
+  );
+}
+
+/** A till receipt: a spend. */
+export function ReceiptIcon({ size }: IconProps) {
+  return (
+    <Icon size={size}>
+      <path d="M5 3v18l2.5-1.5L10 21l2-1.5 2 1.5 2.5-1.5L19 21V3zM9 8h6M9 12h6" />
+    </Icon>
+  );
+}
+
+/** A tick in a circle: checking the balance. */
+export function CheckBalanceIcon({ size }: IconProps) {
+  return (
+    <Icon size={size}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m8.5 12.5 2.5 2.5 4.5-5.5" />
+    </Icon>
+  );
+}
+
+/** Two arrows passing: moving a card between wallets. */
+export function MoveIcon({ size }: IconProps) {
+  return (
+    <Icon size={size}>
+      <path d="M4 9h15l-4-4M20 15H5l4 4" />
+    </Icon>
+  );
+}
+
+/** A door with an arrow out of it: leaving a wallet. */
+export function LeaveIcon({ size }: IconProps) {
+  return (
+    <Icon size={size}>
+      <path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9" />
+    </Icon>
+  );
+}
+
+/** A phone: your devices. */
+export function DeviceIcon({ size }: IconProps) {
+  return (
+    <Icon size={size}>
+      <rect x="6.5" y="2.5" width="11" height="19" rx="2.5" />
+      <path d="M11 18.5h2" />
+    </Icon>
+  );
+}
+
+/** A server: what the person who runs Tally looks after. */
+export function ServerIcon({ size }: IconProps) {
+  return (
+    <Icon size={size}>
+      <rect x="3.5" y="4" width="17" height="7" rx="2" />
+      <rect x="3.5" y="13" width="17" height="7" rx="2" />
+      <path d="M7.5 7.5h.01M7.5 16.5h.01" />
     </Icon>
   );
 }

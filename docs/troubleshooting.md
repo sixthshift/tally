@@ -18,7 +18,7 @@ The server refused the spend, and Tally has removed it from your phone. If the m
 
 Nothing is lost, so **don't log it again**. If the card still has money on it, [get it back](#a-card-has-vanished). Your spend is already taken off its balance.
 
-## "Not saved on this phone yet"
+## "Not saved on this device yet"
 
 Tally still has what you logged, and is trying to send it. **Don't log it again, and don't close or reload Tally** until the line at the top of Home stops saying "keep Tally open". The **Reload** button on "A new version is ready" is safe: Tally sends the entry before it reloads.
 
@@ -44,7 +44,7 @@ If the notice says the change **isn't saved**, keep Tally open until she has. If
 
 You signed out, or someone else signed in, in another tab. Nothing was logged, so sign in and log it again.
 
-## "The sign-out will finish as soon as this phone can reach Tally"
+## "The sign-out will finish as soon as this device can reach Tally"
 
 The server hasn't confirmed your sign-out, so your session is still open there. Leave Tally open with a connection until the notice goes. If you close it first, it tries again the next time it's opened.
 
@@ -75,7 +75,7 @@ A passkey may also be shared across your devices by Apple or Google. Removing it
 
 ## Someone has lost every device
 
-The **admin** opens Settings › People, taps **Device link** beside their name, and sends them the link. It works once, for 15 minutes. Opening it on the new phone makes a passkey for their account.
+The **admin** opens Settings › People and backups, taps **Device link** beside their name, and sends them the link. It works once, for 15 minutes. Opening it on the new phone makes a passkey for their account.
 
 ### If it's the admin
 
@@ -95,7 +95,7 @@ A second device saves all this: Settings › Devices › **Add a device**.
 
 ## You need to stop sharing with someone
 
-A wallet's owner removes them under Settings › Wallets. They lose the wallet's cards at their next sync, and every invite to it that nobody has used stops working, so they can't come back with one. If one of those was for someone else, make them a new one.
+A wallet's owner opens it in Settings and removes them. They lose the wallet's cards at their next sync, and every invite to it that nobody has used stops working, so they can't come back with one. If one of those was for someone else, make them a new one.
 
 Assume they still have the numbers. Tally can't erase a phone that never syncs, a screenshot or a PIN they remember. Spend the cards that matter first.
 
@@ -107,7 +107,7 @@ Search for it on Home. The search covers the archive, where used-up and expired 
 
 - **Deleted:** open Archive › **Deleted cards**, with a connection, and tap **Restore**, however long ago it was. If it isn't listed, you joined after it was deleted: ask someone who was in the wallet then. If they have all left, nobody can restore it in the app. Being invited back counts as joining afterwards.
 - **Moved:** ask the person named. Only someone in its new wallet can move it back.
-- **The whole wallet has gone:** it was deleted, or you were removed. Ask its owners. Whoever owned it when it was deleted can restore it under Settings › Wallets › **Deleted wallets**, with a connection.
+- **The whole wallet has gone:** it was deleted, or you were removed. Ask its owners. Whoever owned it when it was deleted can restore it under Settings › **Deleted wallets**, with a connection.
 
 If none of these fits, it was moved too long ago for Tally to say. Ask the others.
 

@@ -21,7 +21,7 @@ export function LocalGate({ children }: { children: ReactNode }) {
     return (
       <EmptyState
         title="Sign in to see your cards"
-        body="This phone doesn't have a copy of your cards yet."
+        body="This device doesn't have a copy of your cards yet."
         action={
           <Button asChild variant="solid" intent="brand" size="xl">
             <AppLink href="/signin">Sign in</AppLink>
@@ -35,7 +35,7 @@ export function LocalGate({ children }: { children: ReactNode }) {
       <EmptyState
         icon={<OfflineIcon size={24} />}
         title={sync.online ? "Can't reach Tally" : "You're offline"}
-        body="The first time on this phone, Tally needs a connection to fetch your cards. After that they work offline."
+        body="The first time on this device, Tally needs a connection to fetch your cards. After that they work offline."
       />
     );
   }

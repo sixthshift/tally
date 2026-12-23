@@ -2,7 +2,7 @@
 // §3.6), on two phones: what each of them sees, and what becomes of a spend
 // that was waiting on the other one.
 import type { Browser, BrowserContext, Page, Request } from "@playwright/test";
-import { addAuthenticator, BASE, expect, signUp, test } from "./fixtures";
+import { addAuthenticator, BASE, expect, newWallet, openWallet, signUp, test } from "./fixtures";
 
 const PHONE = { width: 390, height: 844 };
 test.use({ viewport: PHONE, allowedErrors: [[/ERR_INTERNET_DISCONNECTED/, /Failed to fetch/], { scope: "test" }] });
@@ -13,10 +13,9 @@ const spend = (page: Page, cardId: string) => page.evaluate((id) => window.__tal
 /** Ann on `page`, Bob on a phone of his own, in one wallet through Ann's invite. */
 async function household(page: Page, browser: Browser): Promise<{ walletId: string; bob: { page: Page; context: BrowserContext } }> {
   const { walletId } = await signUp(page, "Ann");
-  await page.goto("/settings", { waitUntil: "networkidle" });
-  const home = page.getByRole("article", { name: "Home" });
-  await home.getByRole("button", { name: "Invite someone" }).click();
-  const invite = await home.getByLabel("Invite link").inputValue();
+  await openWallet(page);
+  await page.getByRole("button", { name: "Invite someone" }).click();
+  const invite = await page.getByLabel("Invite link").inputValue();
   const context = await browser.newContext({ baseURL: BASE, viewport: PHONE, extraHTTPHeaders: { "x-forwarded-for": `198.19.1.${walletId.charCodeAt(0)}` } });
   const bob = await context.newPage();
   await addAuthenticator(bob);
@@ -36,7 +35,7 @@ async function card(page: Page, walletId: string, merchant: string, label?: stri
 
 async function deleteFromPage(page: Page, id: string, name: string) {
   await page.goto(`/cards/${id}`, { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("button", { name: "Delete card" }).click();
   await expect(page.getByRole("dialog", { name: `Delete ${name}?` })).toContainText("Anyone in the wallet now can restore it from the archive.");
   await page.getByRole("button", { name: "Delete Myer" }).click();
   await expect(page).toHaveURL("/");
@@ -118,14 +117,11 @@ test("Ann moves a card to her own wallet: Bob's search and Activity say so, offl
   const id = await card(page, walletId, "Myer", "Birthday");
   await card(page, walletId, "Coles");
   await sync(bob.page);
-  await page.goto("/settings", { waitUntil: "networkidle" });
-  await page.getByLabel("New wallet").fill("Hidden");
-  await page.getByRole("button", { name: "Create" }).click();
-  await expect(page.getByRole("article", { name: "Hidden" })).toBeVisible();
+  await newWallet(page, "Hidden");
   await bob.context.setOffline(true);
   await spend(bob.page, id);
   await page.goto(`/cards/${id}`, { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: "Move", exact: true }).click();
+  await page.getByRole("button", { name: "Move to another wallet" }).click();
   await page.getByRole("button", { name: "Move to Hidden" }).click();
   await expect(page.getByText("Moved to Hidden")).toBeVisible();
 
@@ -154,14 +150,15 @@ test("Ann deletes the wallet she shares with Bob, restores it, then removes him:
   await sync(bob.page);
   await bob.context.setOffline(true);
   await spend(bob.page, id);
-  await page.goto("/settings", { waitUntil: "networkidle" });
+  await openWallet(page);
   await page.getByRole("button", { name: "Delete wallet" }).click();
   await expect(page.getByRole("dialog", { name: "Delete Home?" })).toContainText("Any of its owners can restore it in Settings.");
   await page.getByRole("button", { name: "Delete Home" }).click();
   const message = page.getByRole("status").filter({ hasText: "Home deleted" });
   await expect(message.getByRole("button", { name: "Undo" })).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole("article", { name: "Home" })).toHaveCount(0);
-  await expect(page.getByText(/^Everyone in a wallet sees all its cards/)).toBeFocused();
+  await expect(page).toHaveURL("/settings");
+  await expect(page.getByRole("link", { name: /^Home/ })).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeFocused();
   await expect(message.getByRole("button", { name: "Undo" })).toBeInViewport({ ratio: 1 });
 
   await bob.context.setOffline(false);
@@ -172,9 +169,8 @@ test("Ann deletes the wallet she shares with Bob, restores it, then removes him:
   await expect(bob.page.getByRole("link", { name: /Myer|Add card|Archive/ })).toHaveCount(0);
   await fits(bob.page);
   await bob.page.getByRole("link", { name: "Go to wallets" }).click();
-  await expect(bob.page.getByText(/^Everyone in a wallet sees all its cards/)).toBeFocused();
   await expect(bob.page.getByRole("heading", { name: "Wallets", exact: true })).toBeInViewport({ ratio: 1 });
-  await expect(bob.page.getByLabel("New wallet")).toBeInViewport({ ratio: 1 });
+  await expect(bob.page.getByRole("button", { name: "New wallet" })).toBeInViewport({ ratio: 1 });
   await expect(bob.page.getByRole("heading", { name: "Deleted wallets" })).toHaveCount(0);
 
   const row = page.getByRole("list", { name: "Deleted wallets" }).getByRole("listitem");
@@ -182,7 +178,7 @@ test("Ann deletes the wallet she shares with Bob, restores it, then removes him:
   await fits(page);
   await row.getByRole("button", { name: "Restore Home" }).click();
   await expect(page.getByText("Home restored")).toBeVisible();
-  await expect(page.getByRole("article", { name: "Home" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Home/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Deleted wallets" })).toHaveCount(0);
 
   for (const phone of [page, bob.page]) {
@@ -193,18 +189,18 @@ test("Ann deletes the wallet she shares with Bob, restores it, then removes him:
 
   // Removed while he fills in a card: it stays as typed, and he hears why it can't be saved.
   await bob.page.goto("/cards/new", { waitUntil: "networkidle" });
-  await bob.page.getByLabel(/^Merchant/).fill("Coles");
-  await page.goto("/settings", { waitUntil: "networkidle" });
+  await bob.page.getByLabel(/^Shop/).fill("Coles");
+  await openWallet(page);
   await page.getByRole("button", { name: "Remove Bob from Home" }).click();
   await page.getByRole("button", { name: "Remove Bob", exact: true }).click();
-  await expect(page.getByText("Just you")).toBeVisible();
+  await expect(page.getByRole("list", { name: "Members of Home" }).getByRole("listitem")).toHaveCount(1);
   await sync(bob.page);
   await expect(bob.page.getByText("You're not in a wallet any more, so this card can't be saved.")).toBeVisible();
-  await expect(bob.page.getByLabel(/^Merchant/)).toHaveValue("Coles");
+  await expect(bob.page.getByLabel(/^Shop/)).toHaveValue("Coles");
   await expect(bob.page.getByRole("button", { name: "Save card" })).toBeDisabled();
   await bob.page.reload({ waitUntil: "networkidle" });
   await expect(noWallet).toBeVisible();
-  await expect(bob.page.getByLabel(/^Merchant/)).toHaveCount(0);
+  await expect(bob.page.getByLabel(/^Shop/)).toHaveCount(0);
 
   // Asked back, he joins, but the sync after it fails: he isn't told he's in no wallet. Once one works, the card is there.
   await page.getByRole("button", { name: "Invite someone" }).click();
@@ -213,7 +209,7 @@ test("Ann deletes the wallet she shares with Bob, restores it, then removes him:
   await bob.page.route("**/_serverFn/**", (route) => (syncs(route.request()) ? route.abort() : route.fallback()));
   await bob.page.getByRole("button", { name: "Join wallet" }).click();
   await expect(bob.page).toHaveURL("/");
-  await expect(bob.page.getByRole("heading", { name: "No wallet on this phone yet" })).toBeVisible();
+  await expect(bob.page.getByRole("heading", { name: "No wallet on this device yet" })).toBeVisible();
   await expect(noWallet).toHaveCount(0);
   await fits(bob.page);
   await bob.page.unroute("**/_serverFn/**");

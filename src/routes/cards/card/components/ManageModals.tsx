@@ -33,14 +33,14 @@ function useBusy(gone: string) {
 export function DeleteCardModal({ card, onClose, onDeleted }: { card: CardWithBalance; onClose: () => void; onDeleted: () => void }) {
   const { busy, problem, run } = useBusy(CARD_GONE);
   return (
-    <Modal size="sm" className="@container" onOpenChange={(open) => !open && onClose()} closable>
+    <Modal size="md" className="@container" onOpenChange={(open) => !open && onClose()} closable>
       <Modal.Header>
         <h2 className="font-semibold text-lg">Delete {cardName(card)}?</h2>
       </Modal.Header>
       <Modal.Body className="flex flex-col gap-3">
         <p>
-          It still holds <span className="font-mono tabular-nums">{formatCents(card.balanceCents, card.currency)}</span>. Deleting takes it and its history off
-          every phone in the wallet. Anyone in the wallet now can restore it from the archive.
+          It still holds <span className="tabular-nums">{formatCents(card.balanceCents, card.currency)}</span>. Deleting takes it and its history off every
+          device in the wallet. Anyone in the wallet now can restore it from the archive.
         </p>
         <p className="text-fg-subtle text-sm">If it's just used up, Archive keeps it out of the way instead.</p>
         {problem !== undefined && (
@@ -49,8 +49,8 @@ export function DeleteCardModal({ card, onClose, onDeleted }: { card: CardWithBa
           </Message>
         )}
       </Modal.Body>
-      <Modal.Footer className="flex-col-reverse gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end">
-        <Button type="button" variant="ghost" intent="neutral" size="xl" className={WRAP_XL} onClick={onClose} disabled={busy}>
+      <Modal.Footer className="flex-col-reverse gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end [&_.btn]:w-full sm:[&_.btn]:w-auto">
+        <Button type="button" variant="ghost" intent="neutral" size="xl" className={`${WRAP_XL} sm:shrink-0`} onClick={onClose} disabled={busy}>
           Keep it
         </Button>
         <Button
@@ -90,7 +90,7 @@ export function MoveCardModal({
   const { busy, problem, run } = useBusy(CARD_OR_WALLET_GONE);
   const others = wallets.filter((wallet) => wallet.id !== card.walletId);
   return (
-    <Modal size="sm" className="@container" onOpenChange={(open) => !open && onClose()} closable>
+    <Modal size="md" className="@container" onOpenChange={(open) => !open && onClose()} closable>
       <Modal.Header>
         <h2 className="font-semibold text-lg">Move {card.merchant}</h2>
       </Modal.Header>
@@ -123,8 +123,8 @@ export function MoveCardModal({
           </Message>
         )}
       </Modal.Body>
-      <Modal.Footer className="pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <Button type="button" variant="ghost" intent="neutral" size="xl" className="w-full sm:w-auto" onClick={onClose} disabled={busy}>
+      <Modal.Footer className="pb-[max(1rem,env(safe-area-inset-bottom))] sm:justify-end [&_.btn]:w-full sm:[&_.btn]:w-auto">
+        <Button type="button" variant="ghost" intent="neutral" size="xl" onClick={onClose} disabled={busy}>
           Cancel
         </Button>
       </Modal.Footer>

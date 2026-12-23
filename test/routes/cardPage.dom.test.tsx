@@ -103,7 +103,7 @@ test("when the phone can't store them, a spend and its undo each say so, and one
   await user.click(screen.getByRole("button", { name: "5", exact: true } as never));
   await user.click(screen.getByRole("button", { name: "Save" }));
 
-  const warning = "Not saved on this phone yet. Keep Tally open until it sends.";
+  const warning = "Not saved on this device yet. Keep Tally open until it sends.";
   const toast = (await screen.findByText(warning)).closest<HTMLElement>("[role=status]")!;
   expect(within(toast).getByText("−$5.00 · $45.00 left")).toBeTruthy();
   expect(screen.queryByText(/Try again/)).toBeNull();
@@ -221,7 +221,7 @@ test("a check the phone couldn't store warns first, then says what it found", as
   const refusing = refuseStorageWrites();
   await recordCheck(user, "25");
   expect((await message("Balance set to $25.00")).textContent).toContain(
-    "Not saved on this phone yet. Keep Tally open until it sends. $12.60 less than expected. That's counted now, so there's nothing more to log."
+    "Not saved on this device yet. Keep Tally open until it sends. $12.60 less than expected. That's counted now, so there's nothing more to log."
   );
   refusing.mockRestore();
   server.fail("ok");

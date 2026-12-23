@@ -67,7 +67,7 @@ export function BottomSheet({ open, onClose, title, description, initialFocus, c
 
   if ((!open && !closing) || typeof document === "undefined") return null;
   return createPortal(
-    <div data-bottom-sheet-layer="" aria-hidden={closing || undefined} className="fixed inset-0 z-sheet flex flex-col justify-end">
+    <div data-bottom-sheet-layer="" aria-hidden={closing || undefined} className="fixed inset-0 z-sheet flex flex-col justify-end lg:justify-center">
       {/* The dimmed page: a tap here closes, like Cancel. Not focusable; Escape and Close do the same for keyboards. */}
       <div
         aria-hidden="true"
@@ -84,14 +84,14 @@ export function BottomSheet({ open, onClose, title, description, initialFocus, c
         tabIndex={-1}
         inert={closing || undefined}
         className={cn(
-          "@container relative mx-auto flex max-h-[min(100dvh-1.5rem,52rem)] w-full max-w-xl flex-col rounded-t-2xl bg-bg-normal text-fg-normal shadow-lg outline-hidden",
+          "@container relative mx-auto flex max-h-[min(100dvh-1.5rem,52rem)] w-full max-w-xl flex-col rounded-t-xl lg:max-w-md lg:rounded-xl bg-bg-normal text-fg-normal shadow-lg outline-hidden",
           closing ? "animate-slide-up-out" : "animate-slide-up-in",
           "pb-[env(safe-area-inset-bottom)]"
         )}
       >
-        <div className="flex items-start gap-2 py-2 pr-2 pl-4">
+        <div className="flex items-start gap-2 pt-3 pr-3 pb-1 pl-5">
           <div className="flex min-w-0 flex-1 flex-col gap-0.5 pt-2">
-            <h2 id={titleId} className="font-semibold text-lg">
+            <h2 id={titleId} className="font-bold text-xl tracking-tight">
               {title}
             </h2>
             {description !== undefined && (
@@ -104,13 +104,13 @@ export function BottomSheet({ open, onClose, title, description, initialFocus, c
             type="button"
             aria-label="Close"
             onClick={() => onCloseRef.current()}
-            className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-fg-subtle transition-colors hover:bg-bg-subtle-hovered hover:text-fg-normal focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
+            className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-bg-subtle-hovered text-fg-subtle transition-colors hover:bg-bg-subtle-pressed hover:text-fg-normal focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <CloseIcon />
           </button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-3">{children}</div>
-        {footer !== undefined && <div className="flex flex-wrap justify-end gap-2 border-border-subtle border-t px-4 py-3">{footer}</div>}
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-3">{children}</div>
+        {footer !== undefined && <div className="flex flex-wrap gap-2 px-5 pt-1 pb-4">{footer}</div>}
       </div>
       {/* While leaving: a clear shield over everything, so a late tap lands on nothing. */}
       {closing && <div data-bottom-sheet-shield="" aria-hidden="true" className="absolute inset-0" />}

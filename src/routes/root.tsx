@@ -113,11 +113,11 @@ export function leftBehindNotice({ name, count, saved }: LeftBehind): { title: s
   return saved
     ? {
         title: `${changes} ${name} logged here ${count === 1 ? "hasn't" : "haven't"} been sent`,
-        body: `${they}'ll be sent when ${name} next signs in on this phone.`,
+        body: `${they}'ll be sent when ${name} next signs in on this device.`,
       }
     : {
         title: `${changes} ${name} logged here ${count === 1 ? "isn't" : "aren't all"} saved`,
-        body: `Keep Tally open until ${name} signs in on this phone again. Closing it loses ${count === 1 ? "it" : "any that aren't saved"}.`,
+        body: `Keep Tally open until ${name} signs in on this device again. Closing it loses ${count === 1 ? "it" : "any that aren't saved"}.`,
       };
 }
 

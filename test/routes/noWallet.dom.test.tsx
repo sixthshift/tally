@@ -56,11 +56,11 @@ async function nowIn(...wallets: WalletView[]) {
   await act(() => syncNow());
 }
 async function fillIn() {
-  await userEvent.type(await screen.findByLabelText(/^Merchant/), "Myer");
+  await userEvent.type(await screen.findByLabelText(/^Shop/), "Myer");
   await userEvent.type(screen.getByLabelText(/^Balance\b(?!-)/), "50");
   await userEvent.click(screen.getByRole("radio", { name: "Not sure" }));
 }
-const typed = () => [screen.getByLabelText<HTMLInputElement>(/^Merchant/).value, screen.getByLabelText<HTMLInputElement>(/^Balance\b(?!-)/).value];
+const typed = () => [screen.getByLabelText<HTMLInputElement>(/^Shop/).value, screen.getByLabelText<HTMLInputElement>(/^Balance\b(?!-)/).value];
 const save = () => screen.getByRole<HTMLButtonElement>("button", { name: "Save card" });
 const walletField = () => screen.queryByRole("combobox", { name: "Wallet" });
 
@@ -96,10 +96,10 @@ test("in no wallet, Home and Add card say so and lead to Settings' wallets", asy
         "Every card lives in a wallet. Make one, or ask for an invite to someone else's. If yours was deleted, anyone who owned it can restore it in Settings."
       )
     ).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Go to wallets" }).getAttribute("href")).toBe("/settings#wallets");
+    expect(screen.getByRole("link", { name: "Go to wallets" }).getAttribute("href")).toBe("/settings");
     expect(within(screen.getByRole("main")).getAllByRole("link")).toHaveLength(1);
     expect(screen.queryByRole("link", { name: "Add card" })).toBeNull();
-    expect(screen.queryByLabelText(/^Merchant/)).toBeNull();
+    expect(screen.queryByLabelText(/^Shop/)).toBeNull();
     // The wallet comes back while they look.
     await nowIn(home);
     expect(screen.queryByText("You're not in a wallet")).toBeNull();
@@ -108,7 +108,7 @@ test("in no wallet, Home and Add card say so and lead to Settings' wallets", asy
   }
 });
 
-const LEAVE_OPEN = "You weren't in one when this phone last synced. If you've joined one since, its cards will show after the next sync.";
+const LEAVE_OPEN = "You weren't in one when this device last synced. If you've joined one since, its cards will show after the next sync.";
 const says = (title: string) => screen.queryByRole("heading", { name: title }) !== null;
 
 test.each([
@@ -128,7 +128,7 @@ test.each([
     expect(await screen.findByRole("heading", { name: "You're not in a wallet" })).toBeTruthy();
     await stop();
     await act(() => syncNow());
-    expect(says("No wallet on this phone yet")).toBe(true);
+    expect(says("No wallet on this device yet")).toBe(true);
     expect(screen.getByText(LEAVE_OPEN)).toBeTruthy();
     expect(says("You're not in a wallet")).toBe(false);
     expect(screen.queryByRole("link", { name: "Go to wallets" })).toBeNull();
@@ -138,7 +138,7 @@ test.each([
     vi.restoreAllMocks();
     const release = server.hold();
     await act(async () => void window.dispatchEvent(new Event("online")));
-    expect(says("No wallet on this phone yet")).toBe(true);
+    expect(says("No wallet on this device yet")).toBe(true);
     release();
     await act(() => syncNow());
     expect(says("You're not in a wallet")).toBe(true);
@@ -152,8 +152,8 @@ test("in a wallet, a failed sync brings up neither message", async () => {
   await act(() => syncNow());
   for (const Page of [HomePage, NewCardPage]) {
     const { unmount } = show(Page);
-    await (Page === HomePage ? screen.findByRole("heading", { name: "No cards yet" }) : screen.findByLabelText(/^Merchant/));
-    expect(says("No wallet on this phone yet") || says("You're not in a wallet")).toBe(false);
+    await (Page === HomePage ? screen.findByRole("heading", { name: "No cards yet" }) : screen.findByLabelText(/^Shop/));
+    expect(says("No wallet on this device yet") || says("You're not in a wallet")).toBe(false);
     unmount();
   }
   server.fail("ok");
@@ -215,7 +215,7 @@ test("the only wallet goes: saving is off and says why, and comes back with the 
   await waitFor(() => expect(mocks.sent).toEqual([expect.objectContaining({ walletId: home.id })]));
 });
 
-test("the server refuses before this phone has heard: it says so, then syncs", async () => {
+test("the server refuses before this device has heard: it says so, then syncs", async () => {
   await nowIn(home);
   mocks.refuse = () => server.wallets.splice(0);
   show(NewCardPage);

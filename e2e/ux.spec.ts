@@ -12,28 +12,24 @@ async function seedCards(page: Page, walletId: string, cards: { merchant: string
   return ids;
 }
 
-type Box = { x: number; y: number; width: number; height: number };
-const overlaps = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-
-test("Add card never covers a balance, wherever the list is scrolled", async ({ page }) => {
+test("stacked cards never cover each other's words, and Add card is a full target", async ({ page }) => {
   const { walletId } = await signUp(page, "Fay");
   await seedCards(
     page,
     walletId,
-    Array.from({ length: 14 }, (_, i) => ({ merchant: `Shop ${String(i).padStart(2, "0")}`, balanceCents: 123456 + i }))
+    Array.from({ length: 15 }, (_, i) => ({ merchant: `Shop ${String(i).padStart(2, "0")}`, label: "From Nan", balanceCents: 123456 + i }))
   );
   await page.goto("/", { waitUntil: "networkidle" });
-  const fab = page.getByRole("link", { name: "Add card" });
-  await expect(fab).toBeVisible();
-  const fabBox = (await fab.boundingBox())!;
-  expect(fabBox.width).toBeGreaterThanOrEqual(44);
-  for (let y = 0; y < 2_000; y += 40) {
-    await page.evaluate((top) => window.scrollTo(0, top), y);
-    const balances = await page
-      .locator("ul[aria-label='Cards'] li a > span:last-child")
-      .evaluateAll((spans) => spans.map((span) => span.getBoundingClientRect().toJSON() as Box));
-    for (const box of balances) expect(overlaps(box, fabBox), `scrolled to ${y}`).toBe(false);
-  }
+  const add = (await page.getByRole("link", { name: "Add card" }).boundingBox())!;
+  expect(Math.min(add.width, add.height)).toBeGreaterThanOrEqual(44);
+  const rows = await page.locator("main section ul li a").evaluateAll((cards) =>
+    cards.map((card) => ({
+      top: card.getBoundingClientRect().top,
+      words: Math.max(...[...card.children].map((part) => part.getBoundingClientRect().bottom)),
+    }))
+  );
+  expect(rows).toHaveLength(15);
+  for (const [i, next] of rows.slice(1).entries()) expect(rows[i]!.words, `card ${i}`).toBeLessThanOrEqual(next.top);
 });
 
 test("a negative balance on Home has a Check balance badge, not just red", async ({ page }) => {
@@ -112,7 +108,7 @@ test("a double tap on Save logs once and stays on the card: the second tap doesn
 
 test("Settings: Add a device runs the passkey check, then shows the link", async ({ page }) => {
   await signUp(page, "Dev");
-  await page.goto("/settings", { waitUntil: "networkidle" });
+  await page.goto("/settings/devices", { waitUntil: "networkidle" });
   const begun = page.waitForRequest(
     (request) => request.method() === "POST" && request.url().includes("/_serverFn/") && (request.postData() ?? "").includes("device-link")
   );

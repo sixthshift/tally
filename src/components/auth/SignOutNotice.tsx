@@ -22,8 +22,8 @@ export function SignOutNotice() {
   if (!waiting || !shown) return null;
   return (
     <Message intent="warning" role="status">
-      {copy.loaded && !copy.present && "Your cards are gone from this phone. "}
-      The sign-out will finish as soon as this phone can reach Tally.
+      {copy.loaded && !copy.present && "Your cards are gone from this device. "}
+      The sign-out will finish as soon as this device can reach Tally.
     </Message>
   );
 }

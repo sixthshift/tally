@@ -107,7 +107,7 @@ export function updateNotice(waiting: ServiceWorkerLike, whenSafe: (reload: () =
   return {
     intent: "neutral",
     title: "A new version is ready",
-    children: "Reload to pick it up. Anything not saved on this phone yet is sent before Tally reloads.",
+    children: "Reload to pick it up. Anything not saved on this device yet is sent before Tally reloads.",
     // Sticky: this one waits for an answer rather than sliding past at the register.
     duration: 0,
     action: "Reload",

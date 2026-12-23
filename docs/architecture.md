@@ -47,7 +47,9 @@ If the connection drops after step 5, the phone sends the spend again. It made t
 | The words for a failure | `src/client/problem.ts` | `test/routes/gone.dom.test.tsx` |
 | Paying from the full-screen barcode | `src/routes/cards/card/page.tsx`, `src/components/barcode/FullScreenBarcode.tsx` | `test/routes/payFromBarcode.dom.test.tsx`, `e2e/register.spec.ts` |
 | Page titles, and focus after a move between pages | `src/components/shell/usePageHeading.ts` | `test/components/pageHeading.dom.test.tsx`, `e2e/reading.spec.ts` |
-| Grey text's contrast | `src/styles/theme.css` | `test/styles/contrast.test.ts` |
+| Contrast: grey text, and the words on a card | `src/styles/theme.css`, `src/styles/cards.css` | `test/styles/contrast.test.ts` |
+| Phone and wide layouts | `src/components/shell/AppShell.tsx`, `useWide.ts`, and `lg:` classes on each page | `e2e/wide.spec.ts`, `e2e/reading.spec.ts` |
+| How a card looks | `src/components/card/CardRow.tsx`, `tone.ts`; `src/styles/cards.css` | `test/components/card.test.tsx` |
 | Encryption and the key | `src/server/crypto/`, `src/server/core/config.ts` | `test/server/crypto/`, `test/server/cards/secrets.test.ts` |
 | The commands run on the server | `src/cli/` | `test/cli/`, `e2e/server-commands.spec.ts` |
 | When the last backup finished | `src/server/lastBackup.ts` | `test/cli/backup.test.ts`, `test/server/backups.test.ts`, `test/routes/backups.dom.test.tsx` |

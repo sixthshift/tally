@@ -14,7 +14,7 @@ export function DeadLink({ otherwise = "ask for a new link" }: { otherwise?: str
       <Message intent="danger" role="alert">
         {DEAD_LINK}
       </Message>
-      <p>If you've already used it on this phone, sign in. If not, {otherwise}.</p>
+      <p>If you've already used it on this device, sign in. If not, {otherwise}.</p>
       <Button asChild variant="solid" intent="brand" size="xl" className="w-full">
         <AppLink href="/signin">Sign in</AppLink>
       </Button>

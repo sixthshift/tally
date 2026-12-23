@@ -27,7 +27,7 @@ export function ConfirmModal({ title, children, confirm, intent = "danger", gone
   // On a phone a toast sits over the question's words (./useWaitingToasts.ts).
   useEffect(holdToasts, []);
   return (
-    <Modal size="sm" className="@container" onOpenChange={(open) => !open && onClose()} closable>
+    <Modal size="md" className="@container" onOpenChange={(open) => !open && onClose()} closable>
       <Modal.Header>
         <h2 className="font-semibold text-lg">{title}</h2>
       </Modal.Header>
@@ -39,8 +39,8 @@ export function ConfirmModal({ title, children, confirm, intent = "danger", gone
           </Message>
         )}
       </Modal.Body>
-      <Modal.Footer className="flex-col-reverse gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end">
-        <Button type="button" variant="ghost" intent="neutral" size="xl" className={WRAP_XL} onClick={onClose} disabled={busy}>
+      <Modal.Footer className="flex-col-reverse gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end [&_.btn]:w-full sm:[&_.btn]:w-auto">
+        <Button type="button" variant="ghost" intent="neutral" size="xl" className={`${WRAP_XL} sm:shrink-0`} onClick={onClose} disabled={busy}>
           Cancel
         </Button>
         <Button

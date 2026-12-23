@@ -17,8 +17,8 @@
  *   success, warning, danger — Linen's own green, amber and red. They carry
  *                    the card states: usable, expiring soon, expired or empty.
  *
- * Amounts and card numbers are set in JetBrains Mono with tabular figures
- * (`font-mono tabular-nums`), so balances line up down a list.
+ * Amounts are in Inter with tabular figures, so balances line up down a list.
+ * JetBrains Mono is for what is read out or copied: card numbers, PINs, links.
  *
  * Plum and mist are set on the library's `--color-brand-*` and `--color-neutral-*`
  * ramps. The semantic blocks below repeat its mapping (theming/mapping.css) so
@@ -36,9 +36,9 @@
 :root {
   --border-radius-xs: 0.1875rem;
   --border-radius-sm: 0.375rem;
-  --border-radius-md: 0.5rem;
-  --border-radius-lg: 0.75rem;
-  --border-radius-xl: 1.125rem;
+  --border-radius-md: 0.75rem;
+  --border-radius-lg: 0.875rem;
+  --border-radius-xl: 1.25rem;
 }
 
 /* =============================================================================
@@ -263,6 +263,8 @@
 }
 
 :root[data-theme="dark"] {
+  /* The browser's own parts, such as a date field's calendar button. */
+  color-scheme: dark;
   --bg-strong: var(--color-neutral-200);
   --bg-strong-hovered: var(--color-neutral-100);
   --bg-strong-pressed: var(--color-neutral-50);

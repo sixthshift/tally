@@ -53,7 +53,7 @@ function isEditable(target: EventTarget | null): boolean {
 
 /**
  * The dollar keypad of the spend sheet. Big keys (56px) for a thumb at the
- * register, the amount above them in mono as it's typed, at most two decimal
+ * register, the amount above them as it's typed, at most two decimal
  * places. On a device with a keyboard, digits, "." and Backspace type too,
  * except while a text field (the note) has focus, and Enter calls `onEnter`.
  */
@@ -110,7 +110,7 @@ export function AmountKeypad({ value, onChange, onEnter, currency = "AUD", label
           aria-label={label}
           aria-describedby={refusal === null ? undefined : refusalId}
           className={cn(
-            "-mx-2 whitespace-nowrap rounded-md px-2 font-mono font-semibold text-5xl tabular-nums tracking-tight outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
+            "whitespace-nowrap rounded-xl px-3 font-bold text-6xl tabular-nums tracking-tight outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring",
             value === "" ? "text-fg-subtle" : "text-fg-normal"
           )}
           style={{ fontSize: amountFontSize(amount) }}
@@ -128,7 +128,7 @@ export function AmountKeypad({ value, onChange, onEnter, currency = "AUD", label
           <Button
             key={key}
             type="button"
-            variant="outline"
+            variant="soft"
             intent="neutral"
             size="xl"
             disabled={disabled}
@@ -138,7 +138,7 @@ export function AmountKeypad({ value, onChange, onEnter, currency = "AUD", label
               clicked.current = event.detail > 0 ? event.currentTarget : null;
               press(key);
             }}
-            className="h-14 min-w-0 px-0 font-mono text-2xl tabular-nums [&_svg]:size-6"
+            className="h-14 min-w-0 rounded-xl px-0 font-semibold text-2xl tabular-nums [&_svg]:size-6"
           >
             {key === "backspace" ? <BackspaceIcon /> : key}
           </Button>

@@ -5,6 +5,7 @@
 /* Tally's own theme: re-points the design system's semantic tokens. Must come
    after the theme import, and stays unlayered so it outranks the library. */
 @import "./styles/theme.css";
+@import "./styles/cards.css";
 
 /* `@max-narrow:` — see src/components/ui/narrow.ts. In rem, which grows with the
    text. The page's column on a 320px phone is 18rem. */

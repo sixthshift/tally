@@ -28,10 +28,10 @@ test("an entry stored on a deleted card says it was saved, in its own word", () 
 test("when the phone changes hands, the notice says whose entries wait and what they need", () => {
   expect(leftBehindNotice({ name: "Ann", count: 1, saved: true })).toEqual({
     title: "1 change Ann logged here hasn't been sent",
-    body: "It'll be sent when Ann next signs in on this phone.",
+    body: "It'll be sent when Ann next signs in on this device.",
   });
   expect(leftBehindNotice({ name: "Ann", count: 2, saved: false })).toEqual({
     title: "2 changes Ann logged here aren't all saved",
-    body: "Keep Tally open until Ann signs in on this phone again. Closing it loses any that aren't saved.",
+    body: "Keep Tally open until Ann signs in on this device again. Closing it loses any that aren't saved.",
   });
 });

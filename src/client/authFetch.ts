@@ -22,5 +22,5 @@ export async function authFetch(input: RequestInfo | URL, init?: RequestInit): P
   }
   // Someone signed out here while the server was checking the passkey. They meant this sign-in too.
   noteSignOut(session.id);
-  return Response.json({ message: "Someone signed out on this phone. Try again." }, { status: 409 });
+  return Response.json({ message: "Someone signed out on this device. Try again." }, { status: 409 });
 }

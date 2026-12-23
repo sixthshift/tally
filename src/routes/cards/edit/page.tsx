@@ -18,7 +18,7 @@ import { Route } from "./route";
 export function EditCardPage() {
   const { id } = Route.useParams();
   return (
-    <AppShell title="Edit card" back={{ href: `/cards/${id}` }}>
+    <AppShell title="Edit card" back={{ href: `/cards/${id}` }} current="cards" wide>
       <LocalGate>
         <EditCard id={id} />
       </LocalGate>
@@ -43,7 +43,6 @@ function EditCard({ id }: { id: string }) {
   if (card === undefined || opened === undefined || initial === undefined) return <MissingCard />;
   return (
     <div className="flex flex-col gap-4">
-      <p className="px-1 text-fg-subtle text-sm">The balance changes only through spends, top-ups and balance checks, so it isn't here.</p>
       <CardForm
         mode="edit"
         initial={initial}

@@ -63,7 +63,7 @@ export function usePageSession(): ReturnType<typeof useSession> {
   return answered ? { ...session, isPending: false } : session;
 }
 
-const UNKNOWN_PASSKEY = "That passkey doesn't open anything here. If your phone offers another, try that one.";
+const UNKNOWN_PASSKEY = "That passkey doesn't open anything here. If your device offers another, try that one.";
 export const HAS_PASSKEY = "This device already has a passkey for Tally. Sign in with it.";
 const SIGN_IN_FAILED = "Sign-in didn't work. Try again.";
 
@@ -184,6 +184,6 @@ export async function signOut(): Promise<void> {
   noteSignOut(authClient.$store.atoms.session?.get().data?.session?.id);
   void finishSignOut();
   await wipeLocal().catch(() => {
-    throw new Error("This phone's storage refused to delete its copy of your cards. Clear this site's data in the browser.");
+    throw new Error("This device's storage refused to delete its copy of your cards. Clear this site's data in the browser.");
   });
 }

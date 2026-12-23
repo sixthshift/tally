@@ -55,7 +55,7 @@ The message "−$12.40 · $37.60 left" means the spend is on **your** phone. Sam
 | Synced just now | Everyone's next sync will include your changes |
 | Offline, or Can't reach Tally | You're looking at your own copy, which may be out of date |
 | … · 1 waiting to send (in red) | One thing you logged hasn't reached anyone else |
-| … · keep Tally open (in red) | Something logged here [couldn't be stored on this phone](troubleshooting.md#not-saved-on-this-phone-yet) |
+| … · keep Tally open (in red) | Something logged here [couldn't be stored on this device](troubleshooting.md#not-saved-on-this-device-yet) |
 | Sign in to sync | The phone's session has ended. You can look, but not log |
 
 Tally syncs only while it's open. If you log a spend and close the app with no signal, Sam's balance is too high until you next open it. The waiting spend is lost if you sign out on that phone (Tally warns you first), or if the browser's data is cleared.

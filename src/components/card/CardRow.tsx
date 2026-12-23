@@ -1,13 +1,11 @@
-import { Badge } from "@sixthshift/design-system/badge";
 import { cn } from "@sixthshift/design-system/utils";
 import type { CardStatus } from "../../domain/ledger";
 import { AppLink } from "../ui/AppLink";
 import { BalanceText } from "./BalanceText";
-import { SMALL_BADGE, StatusBadge } from "./StatusBadge";
+import { StatusBadge } from "./StatusBadge";
+import { cardTone } from "./tone";
 
-type CardRowTarget = { href: string; onSelect?: never } | { onSelect: () => void; href?: never };
-
-export type CardRowProps = CardRowTarget & {
+export type CardFrontProps = {
   merchant: string;
   label?: string;
   balanceCents: number;
@@ -16,73 +14,83 @@ export type CardRowProps = CardRowTarget & {
   walletName?: string;
   status: CardStatus;
   daysToExpiry?: number | null;
-  /** More classes for the row, such as Home's clearance for the floating action. */
-  className?: string;
 };
-
-const ROW =
-  "flex min-h-16 w-full cursor-pointer items-center gap-3 py-3 pr-(--fab-clearance,1rem) pl-4 text-left @max-narrow:flex-col @max-narrow:items-stretch @max-narrow:gap-1.5 @max-narrow:pr-4 transition-colors hover:bg-bg-subtle-hovered active:bg-bg-subtle-pressed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-inset";
 
 const WRAP_TEXT = "@max-narrow:whitespace-normal @max-narrow:break-words";
 
+const FRONT = "flex min-h-19 w-full gap-3 px-5 pt-3.5 pb-3 text-left @max-narrow:flex-col @max-narrow:items-stretch @max-narrow:gap-1.5";
+/** The whole face of the card, where there is room for it: the shop at the top, the balance at the foot. */
+const WHOLE = "md:min-h-44 md:flex-col md:justify-between md:[--amount-size:1.75rem]";
+
 /**
- * One card in a list: merchant and label on the left, the balance right-aligned
- * in mono with the card's status beneath it. The whole row is the tap target,
- * a link with `href` or a button with `onSelect`.
+ * What shows of a card in a wallet: the shop and its label, the balance, and
+ * the card's status beneath it.
  *
  * Where the page is too narrow for both, which on a phone means enlarged text,
  * the balance goes under the name, and names and labels wrap rather than lose
  * their ends. The balance itself never wraps: past the width, it shrinks.
- *
- * It has no surface of its own. Put rows inside the page's one data container
- * (a design-system `Card` with `divide-y`), so the list lifts as a whole.
- * Everything inside is a `<span>`, which a `<button>` can legally hold.
  */
-export function CardRow({ href, onSelect, merchant, label, balanceCents, currency, walletName, status, daysToExpiry, className }: CardRowProps) {
-  const content = (
+function Front({ merchant, label, balanceCents, currency, walletName, status, daysToExpiry }: CardFrontProps) {
+  return (
     <>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5 @max-narrow:flex-none">
-        <span className={cn("truncate font-medium text-base text-fg-normal", WRAP_TEXT)}>{merchant}</span>
+      <span className="flex min-w-0 flex-1 flex-col @max-narrow:flex-none">
+        <span className={cn("truncate font-semibold text-lg leading-snug", WRAP_TEXT)}>{merchant}</span>
         {(label !== undefined || walletName !== undefined) && (
-          <span className="flex min-w-0 items-center gap-2 text-fg-subtle text-sm @max-narrow:flex-wrap @max-narrow:gap-y-1">
+          <span className="flex min-w-0 items-center gap-1.5 text-(--tone-fg-quiet) text-sm @max-narrow:flex-wrap">
             {/* The label gives way first, down to a few letters, then the wallet's name, which never runs on under the balance. */}
             {label !== undefined && <span className={cn("min-w-8 truncate", WRAP_TEXT)}>{label}</span>}
+            {label !== undefined && walletName !== undefined && <span aria-hidden="true">·</span>}
             {walletName !== undefined && (
-              <Badge
-                variant="outline"
-                intent="neutral"
-                size="sm"
-                className={cn(SMALL_BADGE, "shrink-0 font-medium @max-narrow:max-w-full", label === undefined ? "max-w-full" : "max-w-[calc(100%-2.5rem)]")}
-              >
-                <span className={cn("truncate", WRAP_TEXT)}>{walletName}</span>
-              </Badge>
+              <span className={cn("shrink-0 truncate @max-narrow:max-w-full", WRAP_TEXT, label === undefined ? "max-w-full" : "max-w-[calc(100%-3.5rem)]")}>
+                {walletName}
+              </span>
             )}
           </span>
         )}
       </span>
-      <span className="flex shrink-0 flex-col items-end gap-1 @max-narrow:@container @max-narrow:flex-row @max-narrow:flex-wrap @max-narrow:items-center @max-narrow:gap-x-2 @max-narrow:pr-[calc(var(--fab-clearance,1rem)-1rem)]">
+      <span className="flex shrink-0 flex-col items-end gap-1 md:flex-row md:items-center md:justify-between @max-narrow:@container @max-narrow:flex-row @max-narrow:flex-wrap @max-narrow:items-center @max-narrow:gap-x-2">
         <BalanceText size="small" fit cents={balanceCents} currency={currency} />
-        {/* Below zero (two phones spent offline, spec §5): said in words, not by the red alone. */}
+        {/* Below zero (two phones spent offline, spec §5): said in words, not by a colour alone. */}
         {balanceCents < 0 && (
-          <Badge variant="soft" intent="danger" size="sm" className={cn(SMALL_BADGE, "whitespace-nowrap")}>
+          <span data-intent="danger" className="card-pill whitespace-nowrap rounded-full px-2 py-0.5 font-semibold text-xs">
             Check balance
-          </Badge>
+          </span>
         )}
-        <StatusBadge status={status} daysToExpiry={daysToExpiry} size="sm" />
+        <StatusBadge status={status} daysToExpiry={daysToExpiry} />
       </span>
     </>
   );
+}
 
-  if (href !== undefined) {
-    return (
-      <AppLink href={href} className={cn(ROW, className)}>
-        {content}
-      </AppLink>
-    );
-  }
+/**
+ * One card in the wallet. The whole of it is a link to its page. In a stack
+ * (`CardList`) the next card covers its last few pixels, so it has some to spare.
+ */
+export function CardRow({ href, className, ...front }: CardFrontProps & { href: string; className?: string }) {
   return (
-    <button type="button" onClick={onSelect} className={cn(ROW, "bg-transparent", className)}>
-      {content}
-    </button>
+    <AppLink
+      href={href}
+      {...cardTone(
+        front.merchant,
+        front.status,
+        cn(
+          FRONT,
+          WHOLE,
+          "card-ribbon cursor-pointer rounded-xl transition-[filter] hover:brightness-110 active:brightness-95 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2",
+          className
+        )
+      )}
+    >
+      <Front {...front} />
+    </AppLink>
+  );
+}
+
+/** The same card, to look at: how Add card shows it taking shape. */
+export function CardPreview(front: CardFrontProps) {
+  return (
+    <div {...cardTone(front.merchant, front.status, cn(FRONT, WHOLE, "card-ribbon min-h-28 rounded-xl shadow-md"))}>
+      <Front {...front} />
+    </div>
   );
 }

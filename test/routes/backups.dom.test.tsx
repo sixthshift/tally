@@ -1,4 +1,4 @@
-// Settings › Backups (docs/spec.md §3.8): each thing it can say, and who sees
+// Settings › People and backups (docs/spec.md §3.8): each thing it can say, and who sees
 // it. The real page over a fake IndexedDB; only the server is faked.
 import "fake-indexeddb/auto";
 import { OverlayProvider } from "@sixthshift/design-system/overlay";
@@ -27,15 +27,16 @@ vi.mock("../../src/server/fns/wallets", () => ({ listDeletedWallets: async () =>
 const server = fakeServer({ cards: [] });
 mocks.transport = server.transport;
 const { startLocal, startSync, syncNow } = await import("../../src/client/data");
+const { ServerPage } = await import("../../src/routes/settings/server/page");
 const { SettingsPage } = await import("../../src/routes/settings/page");
 const { Backups } = await import("../../src/routes/settings/components/Backups");
 const { writeAccess } = await import("../../src/client/access");
 
 const INTRO = "This shows when Tally's backup command last finished. Tally can't tell whether the file was kept.";
-const show = () =>
+const show = (Page = ServerPage) =>
   render(
     <OverlayProvider>
-      <SettingsPage />
+      <Page />
     </OverlayProvider>
   );
 const section = () => within(screen.getByRole("region", { name: "Backups" }));
@@ -74,12 +75,16 @@ test.each<[string, () => Promise<Answer>, string]>([
   expect(titles[titles.indexOf("People") + 1]).toBe("Backups");
 });
 
-test("a member sees no Backups, and their phone asks for nothing", async () => {
+test("a member is offered no such page, sees nothing on it, and their phone asks for nothing", async () => {
   server.as({ ...ANN, isAdmin: false });
   await act(() => syncNow());
-  show();
+  const { unmount } = show(SettingsPage);
   expect(await screen.findByRole("heading", { name: "Wallets" })).toBeTruthy();
   expect(screen.queryByText(/backup/i)).toBeNull();
+  unmount();
+  show();
+  expect(await screen.findByRole("heading", { name: "Only the admin sees this" })).toBeTruthy();
+  expect(screen.queryByRole("region")).toBeNull();
   expect(mocks.asked).toBe(0);
 });
 

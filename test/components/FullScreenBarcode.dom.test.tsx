@@ -28,7 +28,7 @@ test("opens over the page, white, with the number grouped and the brightness hin
   expect(dialog.className).toContain("bg-white");
   expect(dialog.className).toContain("fixed inset-0");
   expect(dialog.textContent).toContain("6280 1234 5678 9012");
-  expect(dialog.textContent).toContain("Turn your screen brightness up");
+  expect(dialog.textContent).toContain("Turn your brightness up");
   expect(screen.getAllByRole("img", { name: "Code 128 barcode for 6280 1234 5678 9012" })).toHaveLength(2);
   expect(document.body.style.overflow).toBe("hidden");
 });

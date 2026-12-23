@@ -60,14 +60,13 @@ describe("encodeBarcode", () => {
 });
 
 describe("Barcode markup", () => {
-  test("draws an inline, labelled SVG, black on white, with the grouped number", () => {
+  test("draws an inline, labelled SVG, black on white", () => {
     const html = renderToString(<Barcode format="code128" value="62801234" />);
     expect(html).toContain("<svg");
     expect(html).toContain('role="img"');
     expect(html).toContain('aria-label="Code 128 barcode for 6280 1234"');
     expect(html).toContain("stroke-black");
     expect(html).toContain("bg-white");
-    expect(html).toContain(">6280 1234<");
     expect(html).not.toContain("<script");
   });
 
@@ -87,9 +86,10 @@ describe("Barcode markup", () => {
     expect(html).toMatch(/<button[^>]*aria-label="Show barcode full screen"/);
   });
 
-  test("the number can be left off", () => {
-    const html = renderToString(<Barcode format="code128" value="62801234" showNumber={false} />);
-    expect(html).not.toContain(">6280 1234<");
+  test("bars stretch to fill the height, which scans better; a QR code keeps its shape", () => {
+    expect(renderToString(<Barcode format="code128" value="62801234" />)).toContain('preserveAspectRatio="none"');
+    expect(renderToString(<Barcode format="ean13" value="9780201379624" />)).toContain('preserveAspectRatio="none"');
+    expect(renderToString(<Barcode format="qr" value="hello" />)).not.toContain("preserveAspectRatio");
   });
 });
 

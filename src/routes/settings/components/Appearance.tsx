@@ -19,7 +19,7 @@ export function Appearance() {
   return (
     <Section title="Appearance">
       <DataCard>
-        <Row label="Theme" description="System follows this phone's light or dark setting.">
+        <Row label="Theme" description="System follows this device's light or dark setting.">
           <ToggleGroup
             type="single"
             appearance="segmented"
