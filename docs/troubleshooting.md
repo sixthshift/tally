@@ -56,7 +56,7 @@ The phone's storage refused to delete the cards, so anyone using this phone coul
 
 ## A phone is lost or stolen
 
-Someone who can unlock the phone sees every card number and barcode, without signing in. A PIN also takes the phone's passkey check, but knowing the phone's passcode normally passes that. So if they know it, assume they can see PINs too while the phone is signed in, and add a device of their own. Get to step 2 quickly.
+Someone who can unlock the phone sees every card number and barcode, without signing in. A PIN also takes the phone's passkey check, but knowing the phone's passcode normally passes that. So if they know it, assume that while the phone is signed in they can also see PINs, and give a device of theirs access to your account. Get to step 2 quickly.
 
 Do these in order:
 
