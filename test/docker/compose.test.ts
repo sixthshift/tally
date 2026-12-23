@@ -1,9 +1,9 @@
-// The Caddy compose file's addresses. Tally believes X-Forwarded-For from one
+// The compose file's addresses. Tally believes X-Forwarded-For from one
 // address (spec §7.1), so Caddy must get it and nothing else may.
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 
-const file = readFileSync(new URL("../../docker/docker-compose.caddy.yml", import.meta.url), "utf8")
+const file = readFileSync(new URL("../../docker/docker-compose.yml", import.meta.url), "utf8")
   .split("\n")
   .filter((line) => !line.trim().startsWith("#"))
   .join("\n");
@@ -25,10 +25,21 @@ function contains(range: string, address: string): boolean {
 
 test("Tally trusts exactly Caddy's address, and Docker never hands that address to another container", () => {
   const caddy = only("ipv4_address");
-  expect(only("TALLY_TRUSTED_PROXY")).toBe(caddy);
+  expect(only("TALLY_TRUSTED_PROXY")).toBe(`\${TALLY_TRUSTED_PROXY:-${caddy}}`);
   expect(contains(only("subnet"), caddy)).toBe(true);
   // Without ip_range, Tally would be given Caddy's address, because it starts first.
   const handedOut = only("ip_range");
   expect(contains(only("subnet"), handedOut.split("/")[0] as string)).toBe(true);
   expect(contains(handedOut, caddy)).toBe(false);
+});
+
+// Invite and setup tokens are in the address, so a logged address is a leaked token (docs/deploy.md).
+test("Caddy logs no address, and replaces what a visitor says theirs is", () => {
+  expect(file).toContain("exclude http.log.error http.handlers.reverse_proxy");
+  expect(file.match(/^\s*log\b/gm)).toHaveLength(1); // the global one above, not one for the site
+  expect(file).toContain("header_up X-Forwarded-For {remote_host}");
+});
+
+test("Tally is published to this machine alone", () => {
+  expect(file).toContain('- "127.0.0.1:9977:9977"');
 });

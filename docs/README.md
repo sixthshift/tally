@@ -15,4 +15,4 @@ Tally keeps the gift cards a household shares on everyone's phone, with a balanc
 
 ## How far to trust it
 
-Tally is at version 0.1.0. The pages here describe the code as read in December 2026. Nobody has recorded trying it on a real phone or at a real register, and [the tests can't stand in for that](architecture.md#what-the-tests-dont-show). The [spec's last section](spec.md#13-where-the-code-differs-today) lists where the code and the spec disagree.
+The pages here describe the code as read in December 2026, around version 0.1.0. Nobody has recorded trying it on a real phone or at a real register, and [the tests can't stand in for that](architecture.md#what-the-tests-dont-show). The [spec's last section](spec.md#13-where-the-code-differs-today) lists where the code and the spec disagree.

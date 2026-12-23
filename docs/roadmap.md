@@ -16,9 +16,8 @@
 
 1. **Show a till a screenshot of a barcode.** [How](#a-first-try-with-no-server).
 2. **Answer the ten questions.**
-3. **Push.** The work is committed, but only here, so this folder is the only lasting copy. To work outside the devcontainer, [update Bun](development.md#prerequisites) first. Pushing `main` to GitHub also builds an image, private until you make it public.
-4. **If you already run Tally, [back it up](deploy.md#backups).**
-5. **Then [update it](deploy.md#updating).**
+3. **If you already run Tally, [back it up](deploy.md#backups).**
+4. **Then [update it](deploy.md#updating).**
 
 ## Needs the owner's decision
 
@@ -41,7 +40,7 @@
 
 ### A first try with no server
 
-The scan and the PIN could sink the idea. On a computer, in this folder:
+The scan and the PIN could sink the idea. On a computer with [Bun 1.4.5](development.md#prerequisites), in this folder:
 
 ```bash
 bun install
@@ -107,11 +106,11 @@ Only when already working in the file:
 - **A new look, the same rules** ([§10](spec.md#10-pages)). Drawn and tested in Chromium, in both themes, from 320px to a desktop, and at 200% text. No one has used it on a real phone.
 - **A saved spend is never reported lost, or left behind in a closed tab** ([§6](spec.md#6-offline-and-sync), [§7.2](spec.md#72-authorisation)). A year's simulated use found both faults. It didn't cover real browsers, photos or overlapping requests.
 - **A safe first push** ([Bun's version](development.md#prerequisites)).
-  - The GitHub workflow has never run. Its steps passed in a Linux container on Arm; GitHub uses Intel.
+  - The GitHub workflow passed on its first run, in December 2026, and published an image for Intel and Arm. The Arm one starts and answers on a Mac; nobody has set up a real server from it.
   - Bun is held at 1.4.5. 1.5.0 has more security fixes, but breaking changes, and is untried.
   - A passkey from an app that skips the face, fingerprint or screen-lock check now gets only "Authentication failed". A [device link](troubleshooting.md#someone-has-lost-every-device) replaces it.
   - Git ignores backups by name, so one not named `tally-data-…` could be committed.
-- **A first run that works** ([quick start](../README.md#quick-start), [an older Caddy file](deploy.md#an-older-caddy-file)). Followed on one machine, with a made-up card and Caddy's own certificate, never with a real domain and Let's Encrypt.
+- **Install from one file, and versions** ([quick start](../README.md#quick-start), [releases](development.md#versions-and-releases)). Followed on one machine with Caddy's own certificate, never with a real domain and Let's Encrypt. The release steps have run only as far as working out a version.
 - **Large text, Enter in the amount, and pages a screen reader can tell apart** ([§3.3](spec.md#33-at-the-register-the-flow-that-matters), [§10](spec.md#10-pages)).
   - Tried only at 150% and 200% text in Chromium, not with a real screen reader or a phone's own large-text setting.
   - With large text, fewer cards fit on Home.

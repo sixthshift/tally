@@ -128,6 +128,7 @@ One short page: your name, your wallets, this device's theme, and **Sign out**. 
 - **Devices** (`/settings/devices`) — your passkeys, adding a device, and signing the others out.
 - **People and backups** (`/settings/server`) — for the admin only.
 
+- **The version and commit** this device is running are at the foot of the page. They can be behind the server's until it reloads.
 - **Sign out** deletes this phone's copy at once, whatever the network does. If the server hasn't confirmed it, the signed-out pages say it will finish when the phone can reach Tally (§7.1). If the phone's storage won't delete the copy, a notice says to clear the site's data.
 - **Signing out with changes not yet sent** asks first, saying how many will be lost, other tabs' included. Every Sign out button does this.
 - **Your only passkey can't be removed**: that would lock you out. Removing any other also signs out all your other devices.

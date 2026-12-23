@@ -55,6 +55,8 @@ If the connection drops after step 5, the phone sends the spend again. It made t
 | When the last backup finished | `src/server/lastBackup.ts` | `test/cli/backup.test.ts`, `test/server/backups.test.ts`, `test/routes/backups.dom.test.tsx` |
 | What the phone keeps, and whose an entry is | `src/client/store/` | `test/client/sync.test.ts`, `ownership.test.ts`, `e2e/shared-phone.spec.ts` |
 | When and how sync runs | `src/client/sync/engine.ts` | `test/client/sync.test.ts`, `e2e/offline.spec.ts`, `e2e/liefi.spec.ts` |
+| The version, and what a release says | `scripts/version.ts`, `.github/workflows/docker.yml`; shown from `src/lib/version.ts` | `test/scripts/version.test.ts`, `test/docker/workflow.test.ts` |
+| Installing: Tally and Caddy | `docker/docker-compose.yml` | `test/docker/compose.test.ts` |
 | Opening the app with no signal | `src/sw/worker.ts` | `test/sw/worker.test.ts`, `e2e/offline.spec.ts` |
 
 ## Changes that are easy to get wrong

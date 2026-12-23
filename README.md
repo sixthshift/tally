@@ -25,59 +25,27 @@ You need:
 
 Tally must be on a public HTTPS address. Passkeys need HTTPS, and the people you share with need to reach it from their own phones. [Caddy](https://caddyserver.com) sits in front and gets the certificate for you.
 
-**No image of Tally is published yet, so you build your own.** Put a copy of Tally's source on that machine. In the source folder, the one that holds this file, run:
+Make a folder for Tally and get its one file, `docker-compose.yml`:
 
 ```bash
-image=tally:built-$(date +%Y%m%d-%H%M%S)
-docker build -f docker/Dockerfile -t "$image" . && echo "TALLY_IMAGE=$image"
+mkdir tally && cd tally
+curl -fO https://raw.githubusercontent.com/sixthshift/tally/main/docker/docker-compose.yml
 ```
 
-It takes a few minutes. Keep the last line it prints, such as `TALLY_IMAGE=tally:built-20270312-091500`: you need it below.
-
-Then make a folder to run Tally from, beside the source, and copy three files into it:
+Make the settings file beside it, `.env`, **with your own address in place of `tally.example.com`**. This makes your secret key too:
 
 ```bash
-mkdir ../tally-server &&
-  cp docker/docker-compose.yml docker/docker-compose.caddy.yml ../tally-server/ &&
-  cp docker/Caddyfile.example ../tally-server/Caddyfile &&
-  cd ../tally-server
-```
-
-<details>
-<summary>Once an image is published</summary>
-
-You won't need the source, or the `TALLY_IMAGE` line below. Make a folder and get the files instead:
-
-```bash
-mkdir tally-server && cd tally-server
-base=https://raw.githubusercontent.com/sixthshift/tally/main/docker
-curl -fO $base/docker-compose.yml
-curl -fO $base/docker-compose.caddy.yml
-curl -fo Caddyfile $base/Caddyfile.example
-```
-
-</details>
-
-In `Caddyfile`, replace `tally.example.com` with your domain.
-
-Make the secret key:
-
-```bash
-openssl rand -base64 32
-```
-
-**Save a copy of that key in your password manager now.** Without it, every card number, PIN and photo is lost for good.
-
-Make a file named `.env` in the folder, with the line you kept, your key and your address:
-
-```bash
-COMPOSE_FILE=docker-compose.yml:docker-compose.caddy.yml
-TALLY_IMAGE=tally:built-20270312-091500
-TALLY_SECRET_KEY=paste-the-key-here
+(umask 077; cat > .env <<EOF
+COMPOSE_PROFILES=caddy
 TALLY_PUBLIC_URL=https://tally.example.com
+TALLY_SECRET_KEY=$(openssl rand -base64 32)
+EOF
+)
 ```
 
-Then start it, and read the setup link from the log:
+**Open `.env` and save a copy of the key in your password manager now.** Without it, every card number, PIN and photo is lost for good. Run that command once only: again, it would replace the key.
+
+Then start Tally, and read the setup link from the log:
 
 ```bash
 docker compose up -d
@@ -90,7 +58,7 @@ If the log shows no link yet, run the second command again.
 
 Open the `https://tally.example.com/setup?token=…` link on your phone. Enter your name and make a passkey. You're the admin, with a wallet named "Home". **Add your first card** gets you going.
 
-[Deploying Tally](docs/deploy.md) explains each step, and what to do if one fails. To use your own reverse proxy instead of Caddy, leave out `docker-compose.caddy.yml` and point the proxy at port 9977.
+[Deploying Tally](docs/deploy.md) explains each step, and what to do if one fails. If you already have a reverse proxy, leave out the `COMPOSE_PROFILES` line and [point your proxy at Tally](docs/deploy.md#behind-your-own-proxy).
 
 ### On your phone
 
@@ -120,8 +88,8 @@ Tally is configured with environment variables, set in `.env` beside `docker-com
 | `TALLY_SECRET_KEY` | **Required.** The key that encrypts card numbers, PINs and photos: 32 random bytes in base64, from `openssl rand -base64 32`. Never change it once cards are saved |
 | `TALLY_PUBLIC_URL` | **Required.** The address people open, such as `https://tally.example.com`. It is also what passkeys are tied to, so it must match the address bar exactly |
 | `TALLY_DATA_DIR` | Optional. The folder on the host that holds your data. Defaults to `data/` beside `docker-compose.yml` |
-| `TALLY_IMAGE` | Optional. Run another image, such as one you built yourself. Defaults to `ghcr.io/sixthshift/tally:latest` |
-| `COMPOSE_FILE` | Compose's own setting. With Caddy, `docker-compose.yml:docker-compose.caddy.yml`, so you never need `-f` |
+| `TALLY_IMAGE` | Optional. Stay on one version, such as `ghcr.io/sixthshift/tally:0.1.0`, or run an image you built. Defaults to `ghcr.io/sixthshift/tally:latest` |
+| `COMPOSE_PROFILES` | Compose's own setting. `caddy` runs Caddy in front of Tally, for HTTPS. Leave it out if you have a reverse proxy already |
 
 Keep `.env` private: `chmod 600 .env`.
 
@@ -137,7 +105,7 @@ A backup has two halves, and you need both: **the data folder** and **the key**.
 
 Without the key, nobody can read the card numbers, PINs or photos in a backup, and that includes you if you lose it. Anyone can still read the names, balances and notes, so keep the backup private too.
 
-One command backs up the data while Tally runs, and checks that your key opens it. [Deploying Tally](docs/deploy.md#backups) has it, and the steps to [restore](docs/deploy.md#restoring) and [update](docs/deploy.md#updating). Back up before each update.
+One command backs up the data while Tally runs, and checks that your key opens it. [Deploying Tally](docs/deploy.md#backups) has it, and the steps to [restore](docs/deploy.md#restoring) and [update](docs/deploy.md#updating). Back up before each update. The version you're running is at the foot of Settings, and [each release](https://github.com/sixthshift/tally/releases) lists what changed.
 
 ## More
 

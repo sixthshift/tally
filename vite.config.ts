@@ -1,3 +1,5 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import { rootRoute } from "@tanstack/virtual-file-routes";
@@ -12,6 +14,18 @@ import { serviceWorkerPlugin } from "./src/sw/plugin.ts";
 // runner ("module is not defined"), so it is left out of the test config.
 const testing = Boolean(process.env.VITEST);
 
+const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string };
+
+/** The commit being built: TALLY_COMMIT if given (the image is built without .git), else git's answer, else "". */
+function commit(): string {
+  if (process.env.TALLY_COMMIT) return process.env.TALLY_COMMIT.slice(0, 7);
+  try {
+    return execFileSync("git", ["rev-parse", "--short=7", "HEAD"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  } catch {
+    return "";
+  }
+}
+
 export default defineConfig({
   // 9977 is tally's port everywhere — dev, `bun run start` and the image.
   // strictPort fails loud rather than hopping to a port the devcontainer does not publish.
@@ -19,7 +33,12 @@ export default defineConfig({
   // TALLY_E2E=1 (set by e2e/playwright.config.ts) builds in the browser hook
   // the e2e specs drive the data layer through (src/client/data.ts). Any
   // other build compiles it out.
-  define: { __TALLY_E2E__: JSON.stringify(process.env.TALLY_E2E === "1") },
+  define: {
+    __TALLY_E2E__: JSON.stringify(process.env.TALLY_E2E === "1"),
+    // What Settings and the server's log say is running (src/lib/version.ts).
+    __TALLY_VERSION__: JSON.stringify(version),
+    __TALLY_COMMIT__: JSON.stringify(commit()),
+  },
   plugins: [
     tanstackStart({
       spa: { enabled: true },

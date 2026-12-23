@@ -1,34 +1,35 @@
-# Builds the image and publishes it to GitHub's registry as
-# ghcr.io/<owner>/<repo> on every push to main (tagged latest and by commit)
-# and every v* tag (tagged by version). Pull requests build without pushing.
-# The check, test, lint and e2e jobs gate the image: nothing ships that does
-# not pass `bun run check`, `bun run test`, `bun run lint` and `bun run e2e` on
-# the same Bun the image runs.
-# There is no automatic version bump or GitHub release. Push a v1.2.3 tag by hand to publish a version.
-# docker/docker-compose.yml pulls the latest tag.
+# Every push to main is a release. The check, test, lint and e2e jobs gate it:
+# nothing ships that does not pass them on the Bun the image runs. Then
+# scripts/version.ts works out the next version from the commits since the last
+# one, the image is built carrying it, and it is published as
+# ghcr.io/<owner>/<repo>, tagged latest, by version and by commit. Last, the
+# version goes back to main as a commit and a v* tag, with a GitHub release.
+# Pull requests build without publishing. docker/docker-compose.yml pulls latest.
+# test/docker/workflow.test.ts asserts what must not drift.
 name: docker
 
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
     branches: [main]
 
-# Only the image job may publish packages; it asks for that itself.
 permissions:
   contents: read
 
-# A newer push to a pull request supersedes the run in progress; pushes to main
-# and tags always finish, so every commit there gets its image.
+# One release at a time: two at once would race for the version. A newer push to
+# a pull request supersedes the run in progress.
 concurrency:
   group: docker-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Each job has a limit a few times its usual length, so a hang doesn't hold
+# main's queue for the default six hours.
 jobs:
   # The three fast gates run side by side, each on a fresh install.
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
       - uses: oven-sh/setup-bun@v2
@@ -39,6 +40,7 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
       - uses: oven-sh/setup-bun@v2
@@ -49,6 +51,7 @@ jobs:
 
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
       - uses: oven-sh/setup-bun@v2
@@ -57,11 +60,12 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run lint
 
-  # The production build in a real browser on a phone viewport, with
-  # Chromium's virtual WebAuthn authenticator (spec §12). Beside the other
-  # gates, not after them, so the gate takes the longest of the four.
+  # The production build in a real browser, with Chromium's virtual WebAuthn
+  # authenticator (spec §12). Beside the other gates, not after them, so the
+  # gate takes the longest of the four.
   e2e:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - uses: oven-sh/setup-bun@v2
@@ -81,21 +85,40 @@ jobs:
             test-results
           retention-days: 7
 
-  image:
+  # A half per platform, each on a runner of its own kind rather than under
+  # emulation. Each is pushed by its digest, untagged, for the release job to join.
+  build:
     needs: [check, test, lint, e2e]
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - platform: linux/amd64
+            arch: amd64
+            runner: ubuntu-latest
+          - platform: linux/arm64
+            arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
     permissions:
       contents: read
       packages: write
     steps:
       - uses: actions/checkout@v5
-      # arm64 is built under emulation so one image runs on an x86 box and an
-      # Apple-silicon Mac or Raspberry Pi alike. If the build proves too slow,
-      # a matrix on native ubuntu-24.04-arm runners is the next step.
-      - uses: docker/setup-qemu-action@v4
+        with:
+          # scripts/version.ts reads the commits since the last v* tag.
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      # Into package.json, which the build reads. Worked out from the commits, so
+      # both halves and the release job get the same one.
+      - id: bump
+        if: github.event_name == 'push'
+        run: bun run version:next
       - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
-        if: github.event_name != 'pull_request'
+        if: github.event_name == 'push'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -105,16 +128,97 @@ jobs:
         with:
           images: ghcr.io/${{ github.repository }}
           tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
-            type=semver,pattern={{version}}
+            type=raw,value=${{ steps.bump.outputs.version }},enable=${{ github.event_name == 'push' }}
             type=sha
-      - uses: docker/build-push-action@v7
+      - id: build
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: docker/Dockerfile
-          platforms: linux/amd64,linux/arm64
-          push: ${{ github.event_name != 'pull_request' }}
-          tags: ${{ steps.meta.outputs.tags }}
+          platforms: ${{ matrix.platform }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          outputs: type=image,name=ghcr.io/${{ github.repository }},push-by-digest=true,name-canonical=true,push=${{ github.event_name == 'push' }}
+          build-args: TALLY_COMMIT=${{ github.sha }}
+          # A cache each, so the two halves don't write over each other's.
+          cache-from: type=gha,scope=${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.arch }}
+      - name: keep the digest
+        if: github.event_name == 'push'
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/digests"
+          touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: digests-${{ matrix.arch }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  release:
+    needs: [build]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      # The version's commit and tag go back to main.
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      # The version the halves were built with, and its notes.
+      - id: bump
+        run: bun run version:next
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/digests
+          pattern: digests-*
+          merge-multiple: true
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=latest
+            type=raw,value=${{ steps.bump.outputs.version }}
+            type=sha
+      # Rebuilds nothing: it writes one index over the two halves.
+      - name: publish the image
+        working-directory: ${{ runner.temp }}/digests
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}
+        run: |
+          # shellcheck disable=SC2046 # split on purpose: a -t for each tag, and a reference for each half
+          docker buildx imagetools create $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
+            $(printf "$IMAGE@sha256:%s " *)
+      # After the image, so a version is only spent on one that published. If main
+      # moved during the run, the push is refused whole, and that push's own run,
+      # queued behind this one, releases these commits too under the same number.
+      - name: record the version
+        env:
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # The first release keeps package.json's version, so there is nothing to commit, only to tag.
+          git diff --quiet || git commit -am "chore(release): v$VERSION [skip ci]"
+          git tag -a "v$VERSION" -m "Tally v$VERSION"
+          git push --atomic origin HEAD:main "refs/tags/v$VERSION"
+      - name: publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.bump.outputs.version }}
+          NOTES: ${{ steps.bump.outputs.notes }}
+        run: gh release create "v$VERSION" --title "v$VERSION" --notes-file "$NOTES" --generate-notes --verify-tag

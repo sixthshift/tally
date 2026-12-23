@@ -14,7 +14,8 @@
     "e2e": "playwright test -c e2e",
     "migrate": "bun run src/db/migrations/cli.ts",
     "db:generate": "drizzle-kit generate",
-    "icons": "bun scripts/icons.ts"
+    "icons": "bun scripts/icons.ts",
+    "version:next": "bun scripts/version.ts"
   },
   "dependencies": {
     "@better-auth/passkey": "1.7.16",

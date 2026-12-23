@@ -4,6 +4,7 @@
 // an account (docs/spec.md §3.1). Skipped while `bun run build` boots the
 // built server to prerender the shell, which has none of a deployment's
 // environment and must not mint a setup token into a database.
+import { BUILD } from "../../lib/version";
 import { announceSetup } from "../auth/setup";
 import { boot } from "./boot";
 import { assertConfigured, isPrerendering } from "./config";
@@ -23,6 +24,7 @@ export function startup(env: Record<string, string | undefined> = process.env, e
     boot();
     getDb();
     announceSetup(env);
+    console.log(BUILD);
   } catch (error) {
     console.error(`Tally can't start: ${error instanceof Error ? error.message : String(error)}`);
     exit(1);

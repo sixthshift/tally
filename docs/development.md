@@ -66,11 +66,25 @@ Environment:
 
 The build also bundles [the server commands](spec.md#76-commands-on-the-server) to `.output/cli.mjs`. Run them with the same environment as the server.
 
+## Versions and releases
+
+**Every push to `main` that passes [the gate](#the-gate) is a release.** Nobody edits the version by hand. `scripts/version.ts` reads the commit messages since the last release and moves `package.json`'s version by the largest change among them:
+
+| A commit starting | Moves |
+|---|---|
+| `feat:` | 0.**1**.0 to 0.**2**.0 |
+| `feat!:`, or with a `BREAKING CHANGE:` footer | **0**.2.0 to **1**.0.0 |
+| anything else | 0.1.**0** to 0.1.**1** |
+
+The workflow publishes the image as `latest` and by its version. Then it commits the new version to `main`, tags it, and makes a GitHub release. The `feat:` and `fix:` subjects are the release's notes, so write them for someone who uses Tally.
+
+**Run `git pull` after a release**, to get the version's commit before your next push. Settings shows the version and commit a phone is running, and the server's log shows its own as it starts.
+
+If two pushes land close together, the first run can end with an error at "record the version". The second run then releases both.
+
 ## Building the image
 
-GitHub Actions publishes the image on every push to `main`, tagged `latest`. To publish version `1.2.3`, tag a commit on `main` as `v1.2.3` and push the tag.
-
-To build it yourself, from the repo root:
+GitHub Actions publishes it for each release. To build it yourself, from the repo root:
 
 ```bash
 image=tally:built-$(date +%Y%m%d-%H%M%S)

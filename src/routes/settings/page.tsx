@@ -11,6 +11,7 @@ import { DataCard, LinkRow, Section } from "../../components/shell/Section";
 import { AppLink } from "../../components/ui/AppLink";
 import { CardsIcon, DeviceIcon, ServerIcon } from "../../components/ui/icons";
 import type { WalletView } from "../../domain/wallet";
+import { BUILD } from "../../lib/version";
 import { Appearance } from "./components/Appearance";
 import { DeletedWallets } from "./components/DeletedWallets";
 import { InlineName } from "./components/InlineName";
@@ -92,6 +93,8 @@ function Settings() {
           <p className="px-4 text-center text-fg-subtle text-sm">This also removes your cards from this device, with anything not yet sent.</p>
         </div>
       </div>
+      {/* The version on this device, which can be behind the server's until it reloads. */}
+      <p className="text-center text-fg-subtle text-sm lg:col-span-2">{BUILD}</p>
     </div>
   );
 }

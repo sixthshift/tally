@@ -18,6 +18,10 @@ COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 
 COPY . .
+# The commit this image is built from, for Settings to show beside the version:
+# there is no .git here. After the install, so a new commit keeps that layer.
+ARG TALLY_COMMIT=""
+ENV TALLY_COMMIT=$TALLY_COMMIT
 # `build` sets NODE_ENV=production itself. If the build boots the server to
 # prerender the SPA shell, that creates ./data inside this stage; it is not
 # copied forward.

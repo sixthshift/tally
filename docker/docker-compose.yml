@@ -1,18 +1,15 @@
-# tally — one service, one data folder, run from this folder:
-# `cd docker && docker compose up -d`. The image is the one GitHub Actions
-# publishes (.github/workflows/docker.yml); nothing is built here. Set
-# TALLY_IMAGE to run another, e.g. one you built (docs/development.md).
+# Tally: this file and a `.env` beside it are all it needs. In `.env`:
 #
-# For automatic HTTPS on a public domain, add docker-compose.caddy.yml:
-# `docker compose -f docker-compose.yml -f docker-compose.caddy.yml up -d`.
-# docs/deploy.md walks through it. No `version` key: Compose v2 ignores it.
-#
-# The two required values belong in a `.env` file beside this one, which
-# Compose reads by itself:
-#   TALLY_SECRET_KEY=<output of `openssl rand -base64 32`>
 #   TALLY_PUBLIC_URL=https://tally.example.com
+#   TALLY_SECRET_KEY=<output of `openssl rand -base64 32`>
+#   COMPOSE_PROFILES=caddy     (leave out if you have a reverse proxy already)
+#
+# Then `docker compose up -d`. The README has the steps, and docs/deploy.md the
+# reasons. The image is the one GitHub Actions publishes; nothing is built here.
+# Needs Compose 2.24 or newer.
 services:
   tally:
+    # To stay on one version, or run your own build, set TALLY_IMAGE.
     image: ${TALLY_IMAGE:-ghcr.io/sixthshift/tally:latest}
     ports:
       # Loopback only: a reverse proxy on this machine reaches it, the
@@ -24,15 +21,85 @@ services:
       - ${TALLY_DATA_DIR:-./data}:/data
     environment:
       DATA_DIR: /data
-      # Encrypts card numbers, PINs and photos (spec §7.4). Back it up apart
-      # from the data: without it the data folder cannot be read.
+      # Encrypts card numbers, PINs and photos (spec §7.4). Keep a copy apart
+      # from the data: without it they cannot be read.
       TALLY_SECRET_KEY: ${TALLY_SECRET_KEY:?set TALLY_SECRET_KEY}
       # The address people open. It is also the passkey origin, so it must
       # match the browser's address bar exactly: scheme, host, any port.
       TALLY_PUBLIC_URL: ${TALLY_PUBLIC_URL:?set TALLY_PUBLIC_URL}
       # The reverse proxy whose X-Forwarded-For is believed: IP addresses or
-      # CIDR ranges, comma-separated; login rate limits count per client address (spec §7.1).
-      # Unset, nobody's is, and every request counts as the address it came
-      # from. docker-compose.caddy.yml sets it to Caddy's address.
-      TALLY_TRUSTED_PROXY: ${TALLY_TRUSTED_PROXY:-}
+      # CIDR ranges, comma-separated; login rate limits count per client
+      # address (spec §7.1). By default Caddy's, below. Nothing else is given
+      # that address, so without Caddy it trusts nobody.
+      TALLY_TRUSTED_PROXY: ${TALLY_TRUSTED_PROXY:-172.30.77.2}
+    networks:
+      - tally
     restart: unless-stopped
+
+  # HTTPS for TALLY_PUBLIC_URL, with a certificate it gets and renews by itself.
+  # Only with COMPOSE_PROFILES=caddy.
+  caddy:
+    profiles: [caddy]
+    image: caddy:2
+    depends_on:
+      - tally
+    networks:
+      tally:
+        ipv4_address: 172.30.77.2
+    ports:
+      - "80:80" # ACME HTTP challenge, and the redirect to HTTPS
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+    volumes:
+      # Certificates and the ACME account. Keep it, or every restart asks
+      # Let's Encrypt for a new certificate and soon hits its rate limits.
+      - caddy-data:/data
+      - caddy-config:/config
+    restart: unless-stopped
+
+# Invite, device-link and setup tokens travel in URLs (/invite/<token>,
+# /link/<token>, /setup?token=…). So nothing that records a request's URL may
+# reach a log:
+# - The site has no `log` directive, so there are no access logs.
+# - Error entries carry the full request URI, so their loggers are excluded.
+#   Tally logs its own errors, without secrets.
+# What remains is startup and certificate housekeeping.
+configs:
+  caddyfile:
+    content: |
+      {
+        log default {
+          output stderr
+          format console
+          exclude http.log.error http.handlers.reverse_proxy
+        }
+      }
+      ${TALLY_PUBLIC_URL} {
+        encode zstd gzip
+        reverse_proxy tally:9977 {
+          # Replace, never append to, whatever X-Forwarded-For the client sent:
+          # Tally counts login attempts per address, and believes this header
+          # from Caddy alone (TALLY_TRUSTED_PROXY).
+          header_up X-Forwarded-For {remote_host}
+        }
+      }
+
+# A fixed subnet, so Caddy's address is known and Tally can trust exactly that
+# one. `ip_range` is the part Docker hands out by itself: Tally starts first,
+# and without it would be given Caddy's address, so Caddy could not start.
+# Change the subnet only if it clashes with one this machine already uses. Then
+# change `ip_range` and the two addresses above with it, and keep Caddy's
+# address outside `ip_range`.
+networks:
+  tally:
+    ipam:
+      config:
+        - subnet: 172.30.77.0/24
+          ip_range: 172.30.77.128/25
+
+volumes:
+  caddy-data:
+  caddy-config:

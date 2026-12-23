@@ -8,7 +8,7 @@ The [quick start](../README.md#quick-start) has the set-up commands. This page h
 
 The [README](../README.md#quick-start) has the list. At home, opening ports 80 and 443 means forwarding both from your router to the machine.
 
-If you already run a reverse proxy, skip Caddy. Point your proxy at port 9977 and use `docker-compose.yml` on its own. Then read [Behind your own proxy](#behind-your-own-proxy).
+If you already run a reverse proxy, skip Caddy: leave `COMPOSE_PROFILES` out of `.env`, and point your proxy at port 9977. Then read [Behind your own proxy](#behind-your-own-proxy).
 
 ## 1. Point the domain at the machine
 
@@ -20,9 +20,9 @@ dig +short tally.example.com
 
 It must show your address before Caddy can get a certificate. If your home IP changes, use a dynamic DNS service to keep the record current.
 
-## 2. Get the files
+## 2. Get the file
 
-Create `Caddyfile` before the first start. If it is missing, Docker makes an empty folder with that name and Caddy will not start.
+`docker-compose.yml` is the only file Tally needs besides `.env`. Caddy's settings are in it, and take the address from `TALLY_PUBLIC_URL`. So nothing in it needs editing.
 
 ## 3. Make the secret key
 
@@ -36,14 +36,14 @@ Keep a copy of the key **apart from your backups of the data**, for example in y
 
 ## 4. Write the `.env` file
 
-Only you should be able to read it: `chmod 600 .env`. The README [lists what goes in it](../README.md#configuration). Leave `COMPOSE_FILE` out if you are not using Caddy.
+Only you should be able to read it: `chmod 600 .env`. The README [lists what goes in it](../README.md#configuration).
 
 ### Getting `TALLY_PUBLIC_URL` right
 
 A passkey is tied to the site it was made on, and the browser refuses to use it anywhere else. So this address must match what the browser's address bar shows **exactly**:
 
 - `https://`, not `http://`.
-- The same host name as in the `Caddyfile`. `www.tally.example.com` and `tally.example.com` are different sites.
+- The host name your domain's record points at. `www.tally.example.com` and `tally.example.com` are different sites.
 - No path, and no trailing `/`.
 - A port only if people really type one, as in `https://tally.example.com:8443`.
 
@@ -59,8 +59,8 @@ The first start takes a minute.
 
 What a failed start looks like:
 
-- **An error with `denied` in it.** Docker tried to fetch an image it can't have. Either `.env` has no `TALLY_IMAGE` line and [no image is published yet](../README.md#quick-start), or the line doesn't exactly match one you built. `docker images tally` lists those.
-- **"Address already in use", about container networking.** Your `docker-compose.caddy.yml` is an old one. [Replace it](#an-older-caddy-file).
+- **An error with `denied` in it.** Docker tried to fetch an image it can't have. The `TALLY_IMAGE` line in `.env` doesn't exactly match an image you have. `docker images tally` lists the ones you built or kept. Without that line, Docker gets the published image.
+- **"Pool overlaps with other one on this address space".** Something on this machine already uses the network 172.30.77.0/24. The end of `docker-compose.yml` says what to change.
 - **The start works, but the page doesn't open.** Caddy may not have its certificate. `docker compose logs caddy` says why; it is nearly always DNS or a closed port 80.
 
 ## 6. Find the setup link
@@ -69,24 +69,24 @@ With no users yet, Tally writes a setup link to its log, which `docker compose l
 
 ## What Caddy logs
 
-Invite links, device links and the setup link all carry their token in the address, such as `/invite/<token>`. Anyone who can read a log of addresses could use a token first. So the `Caddyfile` keeps addresses out of Caddy's log:
+Invite links, device links and the setup link all carry their token in the address, such as `/invite/<token>`. Anyone who can read a log of addresses could use a token first. So Caddy's settings, at the end of `docker-compose.yml`, keep addresses out of its log:
 
 - It turns on no access log. Don't add a `log` directive to the site.
 - Caddy's error log normally prints the full address of the request that failed. The `exclude` line stops that, so keep it.
 
 ## The proxy and client addresses
 
-Tally limits how often one address may try to sign in or redeem a link. Behind a proxy, every connection comes from the proxy, which names the visitor's address in a header, `X-Forwarded-For`. Anyone can send that header, so Tally believes it only from the proxy named in `TALLY_TRUSTED_PROXY`. That is an IP address, a CIDR range such as `172.30.77.0/24`, or several, comma-separated. Unset, it trusts nobody.
+Tally limits how often one address may try to sign in or redeem a link. Behind a proxy, every connection comes from the proxy, which names the visitor's address in a header, `X-Forwarded-For`. Anyone can send that header, so Tally believes it only from the proxy named in `TALLY_TRUSTED_PROXY`. That is an IP address, a CIDR range such as `172.30.77.0/24`, or several, comma-separated. Unset, it trusts only the address kept for Caddy.
 
 The Caddy setup does this for you, and makes Caddy **replace** any `X-Forwarded-For` a visitor sends. Tally trusts one address, 172.30.77.2, and only Caddy is ever given it. To check that Caddy has it, run `docker compose exec caddy hostname -i`.
 
-Tally itself must not be reachable around the proxy. `docker-compose.yml` publishes port 9977 to the same machine only, and the Caddy setup doesn't publish it at all.
+Tally itself must not be reachable around the proxy, so `docker-compose.yml` publishes port 9977 to the same machine only.
 
 ### Behind your own proxy
 
 - Make it replace `X-Forwarded-For` with the visitor's address. In nginx that is `proxy_set_header X-Forwarded-For $remote_addr;`. The usual `$proxy_add_x_forwarded_for` appends instead.
 - Turn on compression, for JSON as well as pages. Each sync fetches every card and its history, and compressed that is about a tenth of the size. In nginx that is `gzip on;` and `gzip_types application/json;`. The Caddy setup does it already.
-- Set `TALLY_TRUSTED_PROXY` in `.env` to the address Tally sees the proxy connect from. For a proxy on the same machine, that is the Docker network's gateway, such as `172.17.0.1`. Left unset, all visitors share one limit, so a burst of sign-ins from one person can slow everyone else's.
+- Set `TALLY_TRUSTED_PROXY` in `.env` to the address Tally sees the proxy connect from. For a proxy on the same machine, that is normally `172.30.77.1`, the gateway of Tally's Docker network. Left unset, all visitors share one limit, so a burst of sign-ins from one person can slow everyone else's.
 
 ## Backups
 
@@ -140,7 +140,7 @@ If you set `TALLY_DATA_DIR`, use that path in place of `data`. Phones keep worki
 
 **It also brings back passkeys that were removed and sessions that were ended since the backup.** A phone you locked out can sync and sign in again. Step 3 deals with that. The reverse is true too: a passkey made since the backup is gone, and a phone that signed in since then is signed out. It shows its old copy until someone signs in.
 
-1. On a new machine, follow the [quick start](../README.md#quick-start) as far as the `.env` file, but don't make a new key. Then [point the domain at the machine](#1-point-the-domain-at-the-machine). Use the version of Tally that made the backup, or a newer one. On any machine, `.env` needs **the same `TALLY_SECRET_KEY`** as the backup was made with, and the same `TALLY_PUBLIC_URL`. With another key, card numbers, PINs and photos can't be read. With another address, the existing passkeys won't work.
+1. On a new machine, follow the [quick start](../README.md#quick-start) as far as the `.env` file, then put your old key in it in place of the new one. [Point the domain at the machine](#1-point-the-domain-at-the-machine). Use the version of Tally that made the backup, or a newer one ([`TALLY_IMAGE`](../README.md#configuration) picks one). On any machine, `.env` needs **the same `TALLY_SECRET_KEY`** as the backup was made with, and the same `TALLY_PUBLIC_URL`. With another key, card numbers, PINs and photos can't be read. With another address, the existing passkeys won't work.
 2. Put the data back, then start. The second command keeps the current data; leave it out if there is none.
 
    If you set `TALLY_DATA_DIR`, run these one at a time. Move that folder aside in place of `data`, and once the backup is unpacked, move its `data` folder to that path. If the old folder is still there, yours lands inside it and Tally opens the old data.
@@ -169,29 +169,26 @@ If nobody can sign in as the admin afterwards, [make them a link](troubleshootin
 
 ## Updating
 
-**[Back up](#backups) before each update.** Then keep the version you are on, in case you need to go back. In the folder with `docker-compose.yml`, give it a name of its own:
-
-```bash
-old=tally:before-$(date +%Y%m%d-%H%M%S)
-docker tag "$(docker compose images -q tally)" "$old" && echo "$old"
-```
-
-Write down the name it prints, such as `tally:before-20270312-091500`. After an update to a published image, nothing else names that version. Each update makes a new name, so none replaces one you kept earlier. Once you're sure you won't go back to one, `docker image rm` and its name removes it. If you built that version, remove its `tally:built-` name too.
-
-Then bring in the new version, in one of the two ways below. If you use Caddy, also check once for [an older Caddy file](#an-older-caddy-file). The database is brought up to date when Tally starts. After a change to it, an older version won't start.
-
-### The published image
-
-If `.env` has a `TALLY_IMAGE` line from [going back](#going-back-a-version), take it out. Then:
+**[Back up](#backups) before each update**, and note the version you're on, in case you need to go back. It is at the foot of Settings. Then, in the folder with `docker-compose.yml`:
 
 ```bash
 docker compose pull
 docker compose up -d
 ```
 
-To stay on one version, name it in place of `latest` in `docker-compose.yml`, for example `image: ghcr.io/sixthshift/tally:1.2.3`.
+The database is brought up to date when Tally starts. After a change to it, an older version won't start.
 
-**If `pull` is refused**, there is no published image you can fetch. Build your own instead.
+Phones follow by themselves: each offers "A new version is ready" the next time it opens Tally with a connection.
+
+### Staying on one version
+
+Every version stays published, and [the releases](https://github.com/sixthshift/tally/releases) say what changed in each. To choose when you move, name one in `.env`, then run `docker compose up -d`:
+
+```bash
+TALLY_IMAGE=ghcr.io/sixthshift/tally:0.1.0
+```
+
+`docker compose pull` then stays on that version. Change the line to update, or take it out to follow the latest.
 
 ### An image you built yourself
 
@@ -205,27 +202,14 @@ There is nothing to pull.
    docker compose up -d
    ```
 
-### An older Caddy file
+### From the three-file setup
 
-Do this once, if you use Caddy and this prints nothing, in the folder with `docker-compose.yml`:
+Before version 0.1.0 was released, Caddy had two files of its own, `docker-compose.caddy.yml` and `Caddyfile`. To move to the one file:
 
-```bash
-grep ip_range docker-compose.caddy.yml
-```
-
-An older file can give Caddy's address to Tally, and then Caddy can't start. It may work today and fail after the next `docker compose down`.
-
-1. Replace `docker-compose.caddy.yml` with the one in the new source's `docker/` folder. If you had changed anything in yours, make the same change again. Leave your `Caddyfile` alone: it has your domain in it.
-2. Stop everything, then start it. **`up` alone isn't enough here:** Caddy then can't find Tally, and every page is an error.
-
-   ```bash
-   docker compose down
-   docker compose up -d
-   ```
-
-3. Run `docker compose exec caddy hostname -i`. It should print `172.30.77.2`, or the address you chose.
-
-Tally is away for a few seconds. Your data, Caddy's certificates and everyone's sign-ins stay. Don't add `-v` to `down`: that deletes the certificates.
+1. Run `docker compose down`. Your data and certificates stay. Don't add `-v`: that deletes the certificates.
+2. Replace `docker-compose.yml` with [the new one](../README.md#quick-start), and move the other two files away. If you had changed anything in them, make the same change in the new file.
+3. In `.env`, replace the `COMPOSE_FILE` line with `COMPOSE_PROFILES=caddy`.
+4. Run `docker compose up -d`.
 
 ### Going back a version
 
@@ -243,10 +227,10 @@ curl -sI https://tally.example.com/sw.js | grep -i cache-control
 **Then ask the older version what to undo.**
 
 1. Take a fresh [backup](#backups).
-2. In `.env`, name the older version, in place of any `TALLY_IMAGE` line already there. Leave it until you next update. `docker images tally` lists the ones you kept.
+2. In `.env`, name the older version, in place of any `TALLY_IMAGE` line already there. Leave it until you next update. For one you built yourself, `docker images tally` lists the names.
 
    ```bash
-   TALLY_IMAGE=tally:before-20270312-091500
+   TALLY_IMAGE=ghcr.io/sixthshift/tally:0.1.0
    ```
 
 3. Start it, and read its log:
