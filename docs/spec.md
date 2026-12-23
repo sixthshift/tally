@@ -90,7 +90,7 @@ From the top:
 5. **Expiry not recorded** — one quiet line with a count, closed on each visit. It opens to list the usable cards with neither a date nor a "No expiry" answer.
 6. **Archive** — a link, there even with no cards, because it leads to the deleted ones.
 
-**In no wallet**, because yours was deleted, or you left or were removed, Home keeps only the sync line. Below it, "You're not in a wallet" says what you can do, and **Go to wallets** opens Settings. Add card shows the same instead of its form. It goes by the phone's copy, so never before the first sync. From a sync failing until one works, both say "No wallet on this phone yet" instead, because you may have joined one since.
+**In no wallet**, because yours was deleted, or you left or were removed, Home keeps only the sync line. Below it, "You're not in a wallet" says what you can do, and **Go to wallets** opens Settings. Add card shows the same instead of its form. It goes by the phone's copy, so never before the first sync. From a sync failing until one works, both say "No wallet on this device yet" instead, because you may have joined one since.
 
 **Totals** across cards are shown only on the archive and activity pages, never as a headline. There is one line per currency. Every card made in the app is AUD: only the server function accepts another.
 
@@ -122,7 +122,7 @@ Among them is a line for each card that has left your sight: "Ann deleted Myer (
 
 ### 3.8 Settings
 
-One short page: your name, your wallets, this phone's theme, and **Sign out**. The rest is a step in, on pages of its own:
+One short page: your name, your wallets, this device's theme, and **Sign out**. The rest is a step in, on pages of its own:
 
 - **A wallet** (`/settings/wallets/$id`) — who is in it, inviting someone, its name, and leaving or deleting it.
 - **Devices** (`/settings/devices`) — your passkeys, adding a device, and signing the others out.
@@ -358,7 +358,7 @@ Push notifications and expiry alerts. End-to-end encryption. Automatic balance l
 
 - [The gate](development.md#the-gate) passes.
 - Tests cover every rule in §5, the refusals (§7.2), encryption and tamper detection, idempotent `postEntries`, the reveal limit, the secret-free logs, and links expiring and working once.
-- Browser tests at a phone's size cover setting up, adding a card, spending online and offline, joining by invite, and revealing a PIN.
+- Browser tests at a phone's size cover setting up, adding a card, spending online and offline, joining by invite, and revealing a PIN. Others cover the wide layout (§10).
 
 ## 13. Where the code differs today
 

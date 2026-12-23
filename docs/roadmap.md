@@ -2,9 +2,9 @@
 
 **An agent wrote this in December 2026.** Nothing here is the owner's decision until it reaches [Intent](intent.md) or the [Spec](spec.md).
 
-## While you were away
+## Where Tally stands
 
-**Tally is safer to rely on, but no better proven.** Twenty-three rounds of agents' work since your October version:
+**Tally is safer to rely on, but no better proven.** Since the owner's October version, agents have done twenty-three rounds of work unattended, then a new look and a layout for computers at the owner's request:
 
 - **A household can now** restore a deleted card or wallet, see who moved a card and how far out a balance was, and list cards with no expiry recorded.
 - **Whoever runs it can now** make a checked backup with one command, get back in as a locked-out admin, and go back a version.
@@ -12,11 +12,11 @@
 - **What grew:** the code by a quarter; the tests and documentation doubled.
 - **Still unproven:** everything that needs a real phone, till, scanner or domain.
 
-**Your first hour back, in order:**
+**What to do first, in order:**
 
 1. **Show a till a screenshot of a barcode.** [How](#a-first-try-with-no-server).
 2. **Answer the ten questions.**
-3. **Push.** The work is committed, but only here, so this folder is the only lasting copy. To work here or in the devcontainer, [update Bun](development.md#prerequisites) first. Pushing `main` to GitHub also builds an image, private until you make it public.
+3. **Push.** The work is committed, but only here, so this folder is the only lasting copy. To work outside the devcontainer, [update Bun](development.md#prerequisites) first. Pushing `main` to GitHub also builds an image, private until you make it public.
 4. **If you already run Tally, [back it up](deploy.md#backups).**
 5. **Then [update it](deploy.md#updating).**
 
@@ -80,7 +80,7 @@ With an agent's made-up number, software read the screenshot. That doesn't prove
 
 **A simulated year isn't a trial.** An agent checked 138 made-up years, of four people on eight phones, against a separate model of the spec. It found [two faults](#next), and three old ones put back. With the two repaired, balances, history and sharing matched, and no loss went untold. Real browsers, pages and photos weren't covered.
 
-Beyond those repairs, only a trial makes either promise more believable. Speed isn't the doubt. With 200 cards and 5,000 entries, in Chromium slowed 15 times, a spend took 2.3 seconds.
+Beyond those repairs, only a trial makes either promise more believable. Speed isn't the doubt. With 200 cards and 5,000 entries, in Chromium slowed 15 times, a spend took 2.3 seconds. That was before the new look, and nobody has timed it since.
 
 ## Backlog
 
@@ -100,7 +100,7 @@ Only when already working in the file:
 
 - `docker/Dockerfile` and `.devcontainer/CLAUDE_CODE_USAGE.md` say Bun 1.3 can't run the server. 1.3.9 can't; 1.3.14 can.
 - Ten test files repeat one fake server connection.
-- `src/client/store/localStore.ts` (450 lines) does one job.
+- `src/client/store/localStore.ts` (over 450 lines) does one job.
 
 ## Done
 
@@ -114,7 +114,7 @@ Only when already working in the file:
 - **A first run that works** ([quick start](../README.md#quick-start), [an older Caddy file](deploy.md#an-older-caddy-file)). Followed on one machine, with a made-up card and Caddy's own certificate, never with a real domain and Let's Encrypt.
 - **Large text, Enter in the amount, and pages a screen reader can tell apart** ([§3.3](spec.md#33-at-the-register-the-flow-that-matters), [§10](spec.md#10-pages)).
   - Tried only at 150% and 200% text in Chromium, not with a real screen reader or a phone's own large-text setting.
-  - With large text, fewer cards fit on Home. The add button can cover part of a name until you scroll, never a balance.
+  - With large text, fewer cards fit on Home.
   - With ordinary text, Home still shortens a long name; the card's page doesn't.
   - Returning to a list focuses the top, not the card just left.
 - **Updating and going back with an image you built** ([how](deploy.md#an-image-you-built-yourself)). Tried on one machine, with one made-up card.

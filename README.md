@@ -99,9 +99,15 @@ Open your Tally address in the phone's browser and add it to the home screen:
 
 It then opens full screen, like an app, and keeps working without signal.
 
-To add someone else, open the wallet in Settings and tap **Invite**. Send them the link however you like. It works once, for 48 hours.
+To add someone else, open the wallet in Settings and tap **Invite someone**. Send them the link however you like. It works once, for 48 hours.
 
-To use Tally on a second phone of your own, go to Settings › Devices › **Add a device**, and open that link on the new phone within 15 minutes.
+To use Tally on another phone or a computer of your own, go to Settings › Devices › **Add a device**, and open that link on it within 15 minutes.
+
+### On a computer
+
+Open the same address in a browser. A wide window gets a layout of its own, with the cards laid out in a grid and a card's history beside its barcode. It suits adding a pile of cards, because you can type their numbers on a keyboard.
+
+**That browser then keeps every card's number, as a phone does.** On a computer other people use, [sign out when you finish](docs/how-it-behaves.md#on-a-computer).
 
 ## Configuration
 

@@ -41,12 +41,12 @@ bun run e2e     # Playwright over the production build
 
 - `bun test` is a different runner and will not work.
 - After adding a migration, run `bun --bun vitest --clearCache`. Vitest caches the bundled list of migrations between runs, so tests that open the app's database would miss the new one.
-- `bun run e2e` builds the app itself and serves it on port 9978 over an empty database in your temp folder, so the dev server can stay up. It needs Playwright's Chromium once per machine: `bunx playwright install --with-deps chromium`. A failed spec leaves a screenshot and a trace in `test-results/` (`bunx playwright show-trace <trace.zip>`).
+- `bun run e2e` builds the app itself and serves it on port 9978 over an empty database in your temp folder, so the dev server can stay up. The devcontainer has what it needs. Elsewhere, install Playwright's Chromium once, with `bunx playwright install --with-deps chromium`, and `lsof` if you don't have it. A failed spec leaves a screenshot and a trace in `test-results/` (`bunx playwright show-trace <trace.zip>`).
 - The specs share that server and run in file-name order. `journeys.spec.ts` uses the one-time setup link, which works only while nobody has an account. So a spec that signs anyone up needs a name that sorts after it.
 
 ## The devcontainer
 
-`.devcontainer/` is a Debian container with Bun, Claude Code, Codex and the TypeScript language server. `.devcontainer/CLAUDE_CODE_USAGE.md` covers the rest, including its settings file.
+`.devcontainer/` is a Debian container with Bun, Chromium for the browser tests, Claude Code, Codex and the TypeScript language server. It is Linux, like the server Tally runs on, so run the gate there. From the host, that is `docker exec tally-dev bun run check`, and so on. `.devcontainer/CLAUDE_CODE_USAGE.md` covers the rest, including its settings file.
 
 `node_modules` lives in a volume there, because macOS and Linux need different native binaries. Run `bun install` on the host separately if you work there too.
 

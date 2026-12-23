@@ -75,4 +75,4 @@ If the connection drops after step 5, the phone sends the spend again. It made t
 
 ## What the tests don't show
 
-The browser tests use Chromium at a phone's size, with a simulated passkey. They don't cover Safari, an installed home-screen app, a real passkey prompt, a screen reader or a real scanner. No test measures the ten-second goal.
+The browser tests use Chromium with a simulated passkey, nearly all at a phone's size. `e2e/wide.spec.ts` checks where things sit in a wide window, and logs one spend there. They don't cover Safari, an installed home-screen app, a real passkey prompt, a screen reader or a real scanner. No test measures the ten-second goal.

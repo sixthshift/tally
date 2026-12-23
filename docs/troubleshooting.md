@@ -67,7 +67,7 @@ Do these in order:
 
 If you can't tell which passkey is the lost phone's, use **Sign out my other devices** in the same place. The phone stops syncing, but it can sign in again with its passkey.
 
-Neither button erases anything. Tally on the lost phone still shows every card it had. Nothing logged there is sent unless you sign in on it again.
+Neither button erases anything. Tally on the lost phone still shows every card it had. The same goes for [a computer you signed in on](how-it-behaves.md#on-a-computer). Nothing logged there is sent unless you sign in on it again.
 
 One thing can clear the cards, and only before step 2. If a wallet's owner removes you from the wallet, its cards go from your phones at their next sync. Don't wait for it: someone has to open Tally on the lost phone. A wallet's only owner can't be removed.
 

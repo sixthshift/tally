@@ -60,6 +60,14 @@ The message "−$12.40 · $37.60 left" means the spend is on **your** phone. Sam
 
 Tally syncs only while it's open. If you log a spend and close the app with no signal, Sam's balance is too high until you next open it. The waiting spend is lost if you sign out on that phone (Tally warns you first), or if the browser's data is cleared.
 
+## On a computer
+
+You sign in on a laptop to add some cards, then close the browser. Tally on the laptop now holds what your phone holds: every card, its number and its history, but no PINs. Anyone who opens that browser can read them, without signing in.
+
+Time doesn't clear them. Your session ends after 30 days without use, and **Sign out my other devices** ends it sooner, but both leave the cards on the laptop, to look at only.
+
+**Sign out** on the laptop itself takes the cards off it. If you have left a computer you can't get back to, end its session from Settings › Devices, and treat the numbers on it as seen.
+
 ## Two people, one phone
 
 A spend belongs to whoever logged it. Say you log one with no signal, your session ends, and Sam signs in on your phone. Your spend stays on the phone, is never sent as Sam's, and goes up as yours when you next sign in there. Sam signing out doesn't delete it.
